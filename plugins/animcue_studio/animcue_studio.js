@@ -177,7 +177,104 @@ const Locale = (() => {
             err_vanilla_select: 'Select a template.',
             err_no_camera: 'Add a camera first.',
             err_camera_invalid_channel: 'Camera / {channel}: {message}',
-            err_emote_needs_pal: 'Importing .emote files requires "PAL Bend Player Tools".'
+            err_emote_needs_pal: 'Importing .emote files requires "PAL Bend Player Tools".',
+            panel_adaptive_heading: 'Adaptive & Flow',
+            panel_adaptive_no_clip: 'Select or create an animation clip to configure Blend, Anchors, Warp, IK & Branches.',
+            adaptive_blend: 'Scene Blend',
+            adaptive_blend_off: 'Off (instant cut)',
+            adaptive_blend_summary: 'In {in}s · Out {out}s ({mode})',
+            adaptive_anchors: 'Target Anchors',
+            adaptive_anchors_empty: 'No dynamic anchors',
+            adaptive_warp: 'Motion Warping',
+            adaptive_warp_empty: 'No warp windows',
+            adaptive_ik: 'IK Constraints',
+            adaptive_ik_empty: 'No IK constraints',
+            adaptive_branches: 'Scene Branches',
+            adaptive_branches_empty: 'No branch rules',
+            adaptive_preset_grab: 'Universal Grab Preset',
+            adaptive_preset_grab_tip: 'Auto-generate Anchors + Motion Warping + Dual-Hand & Aim IK + Blend between two actors.',
+            menu_adaptive_root: 'Adaptive (Warp / IK / Anchors)',
+            menu_edit_blend: 'Scene Blend...',
+            menu_manage_anchors: 'Target Anchors...',
+            menu_manage_warp: 'Motion Warping...',
+            menu_manage_ik: 'IK Constraints...',
+            menu_manage_branches: 'Scene Branches...',
+            menu_preset_grab: 'Universal Grab Preset...',
+            dialog_blend_title: 'Scene Blend (Enter / Exit)',
+            field_blend_in: 'Blend-In (s)',
+            field_blend_in_curve: 'Blend-In Curve',
+            field_blend_out: 'Blend-Out (s)',
+            field_blend_out_curve: 'Blend-Out Curve',
+            field_blend_out_mode: 'Blend-Out Mode',
+            field_blend_root: 'Blend Root',
+            field_blend_bones: 'Blend Bones',
+            field_blend_camera: 'Blend Camera',
+            dialog_anchors_title: 'Dynamic Target Anchors ({clip})',
+            dialog_anchor_edit: 'Target Anchor',
+            field_anchor_id: 'Anchor ID',
+            field_anchor_role: 'Target Role',
+            field_anchor_bone: 'Target Bone (optional)',
+            field_anchor_offset: 'Bone Offset (px)',
+            field_anchor_semantic: 'Semantic Point',
+            field_anchor_fallback: 'Fallback Point',
+            field_anchor_clearance: 'Auto Clearance Stand Distance',
+            field_anchor_margin: 'Clearance Margin (blocks)',
+            field_anchor_ground_snap: 'Snap Y to Target Ground',
+            dialog_warp_title: 'Motion Warping — {role}',
+            dialog_warp_edit: 'Motion Warp Window',
+            field_warp_id: 'Window ID',
+            field_warp_start: 'Start (s)',
+            field_warp_end: 'End (s)',
+            field_warp_target: 'Target Anchor ID',
+            field_warp_mode: 'Warp Mode',
+            field_warp_axes: 'Axes',
+            field_warp_yaw: 'Warp Yaw',
+            field_warp_arc: 'Arc-Length Weighted (no foot-slide)',
+            field_warp_max_dist: 'Max Distance (blocks)',
+            field_warp_collision: 'Collision Policy',
+            dialog_ik_title: 'IK Constraints — {role}',
+            dialog_ik_edit: 'IK Constraint',
+            field_ik_id: 'Constraint ID',
+            field_ik_type: 'Solver Type',
+            field_ik_chain: 'Bone Chain (comma-separated)',
+            field_ik_weights: 'Chain Weights (optional, Aim)',
+            field_ik_target: 'Target Anchor ID',
+            field_ik_pole: 'Pole Hint [X, Y, Z]',
+            field_ik_weight: 'Weight Curve (e.g. 0.15:0, 0.35:1, 0.9:1, 1.1:0)',
+            field_ik_max_yaw: 'Max Yaw (deg, Aim)',
+            field_ik_max_pitch: 'Max Pitch (deg, Aim)',
+            field_ik_iterations: 'Max Iterations (FABRIK)',
+            dialog_branches_title: 'Scene Branches ({clip})',
+            dialog_branch_edit: 'Branch Rule',
+            field_branch_id: 'Branch ID',
+            field_branch_trigger: 'Trigger',
+            field_branch_marker: 'Marker Name (marker trigger)',
+            field_branch_start: 'Window Start (s)',
+            field_branch_end: 'Window End (s)',
+            field_branch_condition: 'Condition Key',
+            field_branch_target: 'Target Animation (name or file#anim)',
+            field_branch_blend: 'Crossfade (s)',
+            field_branch_priority: 'Priority',
+            dialog_preset_grab_title: 'Universal Grab Preset (Warp + Anchors + IK)',
+            field_preset_attacker: 'Attacker Role',
+            field_preset_victim: 'Victim Role',
+            field_preset_contact: 'Grab Contact Time (s)',
+            field_preset_release: 'Release Time (s)',
+            btn_add_item: 'Add',
+            btn_edit_item: 'Edit',
+            btn_delete_item: 'Delete',
+            btn_close: 'Done',
+            msg_saved_adaptive: 'Saved adaptive settings.',
+            msg_preset_grab_applied: 'Generated Universal Grab setup ({attacker} -> {victim}).',
+            err_duplicate_anchor: 'Duplicate anchor ID "{id}".',
+            err_anchor_needs_role_or_pos: 'Anchor "{id}" requires a target role or explicit position.',
+            err_duplicate_warp: 'Duplicate motion_warping ID "{id}" on role "{role}".',
+            err_duplicate_ik: 'Duplicate IK ID "{id}" on role "{role}".',
+            err_duplicate_branch: 'Duplicate branch ID "{id}".',
+            err_branch_needs_marker: 'Marker branch "{id}" requires a marker name.',
+            err_invalid_window: 'Invalid time window in "{id}".',
+            err_weight_curve_format: 'Weight curve must be a number or "time:value, ..." pairs.',
+            err_preset_distinct_roles: 'Select two different actor roles.'
         },
         zh: {
             plugin_title: 'AnimCue 合拍',
@@ -351,7 +448,104 @@ const Locale = (() => {
             err_vanilla_select: '请先选一个模板。',
             err_no_camera: '请先添加镜头。',
             err_camera_invalid_channel: '镜头 / {channel}：{message}',
-            err_emote_needs_pal: '导入 .emote 需要安装「PAL Bend Player Tools」插件。'
+            err_emote_needs_pal: '导入 .emote 需要安装「PAL Bend Player Tools」插件。',
+            panel_adaptive_heading: '自适应与流转',
+            panel_adaptive_no_clip: '请先新建或选中一个动画，再配置混合、锚点、Warp、IK 与分支。',
+            adaptive_blend: '进退场混合',
+            adaptive_blend_off: '未启用（直接切换）',
+            adaptive_blend_summary: '入 {in}s · 出 {out}s ({mode})',
+            adaptive_anchors: '动态目标锚点',
+            adaptive_anchors_empty: '暂无目标锚点',
+            adaptive_warp: 'Motion Warping',
+            adaptive_warp_empty: '暂无扭曲窗口',
+            adaptive_ik: 'IK 逆向运动学',
+            adaptive_ik_empty: '暂无 IK 约束',
+            adaptive_branches: '条件分支',
+            adaptive_branches_empty: '暂无分支规则',
+            adaptive_preset_grab: '一键通用抓取模板',
+            adaptive_preset_grab_tip: '自动在两个角色间生成 锚点 + Motion Warping + 双手与躯干 IK + 进退场混合。',
+            menu_adaptive_root: '自适应（Warp / IK / 锚点）',
+            menu_edit_blend: '场景混合设置...',
+            menu_manage_anchors: '管理动态目标锚点...',
+            menu_manage_warp: '管理 Motion Warping...',
+            menu_manage_ik: '管理 IK 约束...',
+            menu_manage_branches: '管理条件分支...',
+            menu_preset_grab: '一键生成通用抓取模板...',
+            dialog_blend_title: '场景进退场混合',
+            field_blend_in: '入场混合时长 (秒)',
+            field_blend_in_curve: '入场缓动曲线',
+            field_blend_out: '退场混合时长 (秒)',
+            field_blend_out_curve: '退场缓动曲线',
+            field_blend_out_mode: '退场模式',
+            field_blend_root: '混合根位移',
+            field_blend_bones: '混合骨骼姿态',
+            field_blend_camera: '混合镜头',
+            dialog_anchors_title: '动态目标锚点（{clip}）',
+            dialog_anchor_edit: '目标锚点',
+            field_anchor_id: '锚点 ID',
+            field_anchor_role: '目标角色',
+            field_anchor_bone: '目标骨骼（可选）',
+            field_anchor_offset: '骨骼局部偏移 (模型像素)',
+            field_anchor_semantic: '语义部位（可选）',
+            field_anchor_fallback: '回退语义部位',
+            field_anchor_clearance: '自动计算防穿模站距',
+            field_anchor_margin: '站距余量 (格)',
+            field_anchor_ground_snap: '贴合目标地面高度 (ground_snap)',
+            dialog_warp_title: 'Motion Warping — {role}',
+            dialog_warp_edit: '根运动扭曲窗口',
+            field_warp_id: '窗口 ID',
+            field_warp_start: '起始时间 (秒)',
+            field_warp_end: '结束时间 (秒)',
+            field_warp_target: '目标锚点 ID',
+            field_warp_mode: '扭曲模式',
+            field_warp_axes: '生效轴向',
+            field_warp_yaw: '同步扭曲朝向 (Yaw)',
+            field_warp_arc: '弧长加权（静止帧防滑步）',
+            field_warp_max_dist: '最大修正距离 (格)',
+            field_warp_collision: '碰撞策略',
+            dialog_ik_title: 'IK 逆向运动学 — {role}',
+            dialog_ik_edit: 'IK 约束',
+            field_ik_id: '约束 ID',
+            field_ik_type: '求解器类型',
+            field_ik_chain: '骨骼链（英文逗号分隔）',
+            field_ik_weights: '链权重（可选，Aim 用）',
+            field_ik_target: '目标锚点 ID',
+            field_ik_pole: '极向量方向 [X, Y, Z]',
+            field_ik_weight: '权重曲线（如 0.15:0, 0.35:1, 0.9:1, 1.1:0）',
+            field_ik_max_yaw: '最大偏航角 (度，Aim)',
+            field_ik_max_pitch: '最大俯仰角 (度，Aim)',
+            field_ik_iterations: '最大迭代次数 (FABRIK)',
+            dialog_branches_title: '条件分支规则（{clip}）',
+            dialog_branch_edit: '分支规则',
+            field_branch_id: '分支 ID',
+            field_branch_trigger: '触发时机',
+            field_branch_marker: '事件标记名（marker 模式）',
+            field_branch_start: '窗口起始 (秒)',
+            field_branch_end: '窗口结束 (秒)',
+            field_branch_condition: '条件键名',
+            field_branch_target: '目标动画（动画名或 文件路径#动画名）',
+            field_branch_blend: '跨淡时长 (秒)',
+            field_branch_priority: '优先级（越大越优先）',
+            dialog_preset_grab_title: '一键生成通用抓取模板（Warp + 锚点 + IK）',
+            field_preset_attacker: '发起方角色',
+            field_preset_victim: '目标方角色',
+            field_preset_contact: '接触抓取时刻 (秒)',
+            field_preset_release: '松手释放时刻 (秒)',
+            btn_add_item: '新增',
+            btn_edit_item: '编辑',
+            btn_delete_item: '删除',
+            btn_close: '完成',
+            msg_saved_adaptive: '已保存自适应配置。',
+            msg_preset_grab_applied: '已生成通用抓取配置（{attacker} -> {victim}）。',
+            err_duplicate_anchor: '锚点 ID 重复：「{id}」。',
+            err_anchor_needs_role_or_pos: '锚点「{id}」需要指定目标角色或显式坐标。',
+            err_duplicate_warp: '角色「{role}」的 motion_warping ID 重复：「{id}」。',
+            err_duplicate_ik: '角色「{role}」的 IK ID 重复：「{id}」。',
+            err_duplicate_branch: '分支 ID 重复：「{id}」。',
+            err_branch_needs_marker: '标记触发分支「{id}」需要填写标记名。',
+            err_invalid_window: '「{id}」的时间窗口无效。',
+            err_weight_curve_format: '权重曲线格式须为单个数字或「时间:权重, ...」。',
+            err_preset_distinct_roles: '请选择两个不同的角色。'
         }
     };
 
@@ -1284,9 +1478,13 @@ const Participants = (() => {
     }
 
     function edit(group, input) {
+        const previousRole = group?.[slotKey]?.role;
         const slot = describe(input, group);
         Undo.initEdit({groups: [group], outliner: true});
         group[slotKey] = slot;
+        if (previousRole && previousRole !== slot.role && typeof AdaptiveConfig !== 'undefined') {
+            AdaptiveConfig.renameRole(previousRole, slot.role);
+        }
         Undo.finishEdit('Edit AnimCue participant');
         StudioPanel.refresh();
     }
@@ -1389,6 +1587,7 @@ const Participants = (() => {
             groups.length = 0;
             elements.length = 0;
             Undo.finishEdit('Remove AnimCue participant');
+            if (typeof AdaptiveConfig !== 'undefined') AdaptiveConfig.removeRole(role);
             Canvas.updateAllBones?.();
         });
         Blockbench.showQuickMessage(Locale.t('msg_participant_removed', {role}), 2400);
@@ -1434,6 +1633,694 @@ const Participants = (() => {
         boneGroupMap,
         slotKey,
         boneKey
+    };
+})();
+
+const AdaptiveConfig = (() => {
+    const PROP_KEY = 'animcue_adaptive';
+
+    const SEMANTIC_POINTS = [
+        'feet', 'waist', 'chest', 'front_chest', 'back', 'neck', 'head', 'eye',
+        'left_shoulder', 'right_shoulder', 'left_hand', 'right_hand',
+        'weapon_grip', 'weapon_tip', 'mount_seat'
+    ];
+    const WARP_MODES = ['hybrid_approach', 'skew_additive', 'scale_root_motion'];
+    const WARP_AXES = ['xyz', 'xz', 'y'];
+    const COLLISION_POLICIES = ['slide', 'ignore', 'abort_blocked'];
+    const BLEND_CURVES = ['smoothstep', 'linear', 'cubic_in_out', 'ease_out_quad'];
+    const BLEND_OUT_MODES = ['post_release', 'tail_fade'];
+    const IK_TYPES = ['two_bone', 'aim', 'fabrik'];
+    const BRANCH_TRIGGERS = ['marker', 'window', 'end'];
+
+    function register() {
+        if (typeof Property === 'undefined' || typeof Animation === 'undefined') {
+            return {delete() {}};
+        }
+        return new Property(Animation, 'object', PROP_KEY);
+    }
+
+    function emptyConfig() {
+        return {
+            blend: {
+                in: {seconds: 0, curve: 'smoothstep', root: true, bones: true, camera: true},
+                out: {seconds: 0, curve: 'ease_out_quad', mode: 'post_release', root: true, bones: true, camera: true}
+            },
+            anchors: [],
+            branches: [],
+            roleWarp: {},
+            roleIk: {}
+        };
+    }
+
+    function normalizeConfig(raw) {
+        const base = emptyConfig();
+        if (!raw || typeof raw !== 'object') return base;
+        if (raw.blend && typeof raw.blend === 'object') {
+            if (raw.blend.in && typeof raw.blend.in === 'object') {
+                base.blend.in = {
+                    seconds: nonNegNumber(raw.blend.in.seconds, 0),
+                    curve: enumVal(raw.blend.in.curve, BLEND_CURVES, 'smoothstep'),
+                    root: raw.blend.in.root !== false,
+                    bones: raw.blend.in.bones !== false,
+                    camera: raw.blend.in.camera !== false
+                };
+            }
+            if (raw.blend.out && typeof raw.blend.out === 'object') {
+                base.blend.out = {
+                    seconds: nonNegNumber(raw.blend.out.seconds, 0),
+                    curve: enumVal(raw.blend.out.curve, BLEND_CURVES, 'ease_out_quad'),
+                    mode: enumVal(raw.blend.out.mode ?? raw.blend.out_mode, BLEND_OUT_MODES, 'post_release'),
+                    root: raw.blend.out.root !== false,
+                    bones: raw.blend.out.bones !== false,
+                    camera: raw.blend.out.camera !== false
+                };
+            }
+        }
+        if (Array.isArray(raw.anchors)) {
+            base.anchors = raw.anchors.filter(Boolean).map(normalizeAnchor).filter(Boolean);
+        }
+        if (Array.isArray(raw.branches)) {
+            base.branches = raw.branches.filter(Boolean).map(normalizeBranch).filter(Boolean);
+        }
+        if (raw.roleWarp && typeof raw.roleWarp === 'object') {
+            for (const [role, list] of Object.entries(raw.roleWarp)) {
+                if (!role || !Array.isArray(list)) continue;
+                const items = list.filter(Boolean).map(normalizeWarp).filter(Boolean);
+                if (items.length) base.roleWarp[role] = items;
+            }
+        }
+        if (raw.roleIk && typeof raw.roleIk === 'object') {
+            for (const [role, list] of Object.entries(raw.roleIk)) {
+                if (!role || !Array.isArray(list)) continue;
+                const items = list.filter(Boolean).map(normalizeIk).filter(Boolean);
+                if (items.length) base.roleIk[role] = items;
+            }
+        }
+        return base;
+    }
+
+    function normalizeAnchor(raw) {
+        const id = String(raw?.id ?? '').trim();
+        if (!id) return null;
+        const role = String(raw.role ?? '').trim();
+        const bone = String(raw.bone ?? '').trim();
+        const semantic = raw.semantic ? enumVal(raw.semantic, SEMANTIC_POINTS, '') : '';
+        const fallback = raw.fallback ? enumVal(raw.fallback, SEMANTIC_POINTS, semantic || 'chest') : (semantic || 'chest');
+        const offset = vec3OrZero(raw.offset);
+        const position = Array.isArray(raw.position) && raw.position.length === 3 ? vec3OrZero(raw.position) : null;
+        const yaw = raw.yaw !== undefined && raw.yaw !== null && raw.yaw !== '' && Number.isFinite(Number(raw.yaw))
+            ? Number(raw.yaw) : null;
+        return {
+            id,
+            role,
+            bone,
+            offset,
+            semantic,
+            fallback,
+            clearance: Boolean(raw.clearance),
+            margin: nonNegNumber(raw.margin, 0.08),
+            ground_snap: Boolean(raw.ground_snap),
+            position,
+            yaw
+        };
+    }
+
+    function normalizeWarp(raw) {
+        const id = String(raw?.id ?? '').trim();
+        const target = String(raw?.target ?? '').trim();
+        if (!id || !target) return null;
+        const start = nonNegNumber(raw.start, 0);
+        const end = Math.max(start + 0.05, nonNegNumber(raw.end, start + 0.35));
+        return {
+            id,
+            start,
+            end,
+            target,
+            mode: enumVal(raw.mode, WARP_MODES, 'hybrid_approach'),
+            axes: enumVal(raw.axes, WARP_AXES, 'xz'),
+            warp_yaw: raw.warp_yaw !== false,
+            arc_length_weighted: raw.arc_length_weighted !== false,
+            max_distance: positiveNumber(raw.max_distance, 6.0),
+            max_step: positiveNumber(raw.max_step, 1.5),
+            min_scale: positiveNumber(raw.min_scale, 0.35),
+            max_scale: positiveNumber(raw.max_scale, 2.5),
+            collision: enumVal(raw.collision, COLLISION_POLICIES, 'slide'),
+            easing: enumVal(raw.easing, BLEND_CURVES, 'smoothstep')
+        };
+    }
+
+    function normalizeIk(raw) {
+        const id = String(raw?.id ?? '').trim();
+        const target = String(raw?.target ?? '').trim();
+        const chain = Array.isArray(raw?.chain)
+            ? raw.chain.map(b => String(b ?? '').trim()).filter(Boolean)
+            : String(raw?.chain ?? '').split(',').map(b => b.trim()).filter(Boolean);
+        if (!id || !target || !chain.length) return null;
+        const type = enumVal(raw.type, IK_TYPES, 'two_bone');
+        const weights = Array.isArray(raw.weights)
+            ? raw.weights.map(Number).filter(Number.isFinite)
+            : (typeof raw.weights === 'string' && raw.weights.trim()
+                ? raw.weights.split(',').map(v => Number(v.trim())).filter(Number.isFinite)
+                : []);
+        return {
+            id,
+            type,
+            chain,
+            weights: weights.length === chain.length ? weights : [],
+            target,
+            effector_offset: vec3OrZero(raw.effector_offset),
+            pole_hint: Array.isArray(raw.pole_hint) && raw.pole_hint.length === 3
+                ? vec3OrZero(raw.pole_hint) : [0, -0.35, -1],
+            weight: parseWeightSpec(raw.weight, 1.0),
+            max_reach_ratio: clampNum(Number(raw.max_reach_ratio), 0.1, 1.5, 0.998),
+            soft_zone_ratio: clampNum(Number(raw.soft_zone_ratio), 0.5, 1.0, 0.92),
+            min_angle: clampNum(Number(raw.min_angle), 0, 179, 0),
+            max_angle: clampNum(Number(raw.max_angle), 0, 179, 155),
+            max_yaw: positiveNumber(raw.max_yaw, 75),
+            max_pitch: positiveNumber(raw.max_pitch, 60),
+            max_iterations: Math.max(1, Math.min(32, Math.round(positiveNumber(raw.max_iterations, type === 'fabrik' ? 8 : 1))))
+        };
+    }
+
+    function normalizeBranch(raw) {
+        const id = String(raw?.id ?? '').trim();
+        const condition = String(raw?.condition ?? '').trim();
+        const target = String(raw?.target ?? '').trim();
+        if (!id || !condition || !target) return null;
+        const trigger = enumVal(raw.trigger, BRANCH_TRIGGERS, 'window');
+        const start = nonNegNumber(raw.start, 0);
+        const end = Math.max(start, nonNegNumber(raw.end, start));
+        return {
+            id,
+            trigger,
+            marker: String(raw.marker ?? '').trim(),
+            start,
+            end,
+            condition,
+            target,
+            blend_seconds: nonNegNumber(raw.blend_seconds, 0),
+            priority: Number.isFinite(Number(raw.priority)) ? Math.round(Number(raw.priority)) : 0,
+            inherit_bindings: raw.inherit_bindings !== false,
+            inherit_warp_targets: raw.inherit_warp_targets !== false
+        };
+    }
+
+    function get(clip) {
+        if (!clip) return emptyConfig();
+        return normalizeConfig(clip[PROP_KEY]);
+    }
+
+    function save(clip, config, editLabel = 'Edit AnimCue adaptive config') {
+        if (!clip) throw new Error(Locale.t('err_no_animation'));
+        const clean = normalizeConfig(config);
+        const hasUndo = typeof Undo !== 'undefined' && typeof Undo.initEdit === 'function';
+        if (hasUndo) Undo.initEdit({animations: [clip]});
+        clip[PROP_KEY] = clean;
+        if (typeof Project !== 'undefined' && Project) Project.saved = false;
+        if (hasUndo) Undo.finishEdit(editLabel);
+        if (typeof StudioPanel !== 'undefined' && StudioPanel?.refresh) StudioPanel.refresh();
+        return clean;
+    }
+
+    function update(clip, mutator, editLabel) {
+        const cfg = get(clip);
+        mutator(cfg);
+        return save(clip, cfg, editLabel);
+    }
+
+    function renameRole(oldRole, newRole) {
+        if (!oldRole || !newRole || oldRole === newRole || typeof Animation === 'undefined') return;
+        for (const clip of Animation.all ?? []) {
+            if (!clip?.[PROP_KEY]) continue;
+            const cfg = get(clip);
+            let changed = false;
+            for (const a of cfg.anchors) {
+                if (a.role === oldRole) { a.role = newRole; changed = true; }
+            }
+            if (cfg.roleWarp[oldRole]) {
+                cfg.roleWarp[newRole] = (cfg.roleWarp[newRole] ?? []).concat(cfg.roleWarp[oldRole]);
+                delete cfg.roleWarp[oldRole];
+                changed = true;
+            }
+            if (cfg.roleIk[oldRole]) {
+                cfg.roleIk[newRole] = (cfg.roleIk[newRole] ?? []).concat(cfg.roleIk[oldRole]);
+                delete cfg.roleIk[oldRole];
+                changed = true;
+            }
+            if (changed) clip[PROP_KEY] = cfg;
+        }
+    }
+
+    function removeRole(role) {
+        if (!role || typeof Animation === 'undefined') return;
+        for (const clip of Animation.all ?? []) {
+            if (!clip?.[PROP_KEY]) continue;
+            const cfg = get(clip);
+            let changed = false;
+            if (cfg.roleWarp[role]) { delete cfg.roleWarp[role]; changed = true; }
+            if (cfg.roleIk[role]) { delete cfg.roleIk[role]; changed = true; }
+            if (changed) clip[PROP_KEY] = cfg;
+        }
+    }
+
+    function parseWeightSpec(raw, fallback = 1.0) {
+        if (raw === undefined || raw === null || raw === '') return fallback;
+        if (typeof raw === 'number') {
+            if (!Number.isFinite(raw)) throw new Error(Locale.t('err_numeric_required'));
+            return round6(raw);
+        }
+        if (typeof raw === 'string') {
+            const trimmed = raw.trim();
+            if (!trimmed) return fallback;
+            if (trimmed.startsWith('{')) {
+                const parsed = JSON.parse(trimmed);
+                return parseWeightSpec(parsed, fallback);
+            }
+            if (!trimmed.includes(':') && Number.isFinite(Number(trimmed))) {
+                return round6(Number(trimmed));
+            }
+            const out = {};
+            for (const pair of trimmed.split(',')) {
+                const parts = pair.split(':').map(s => s.trim());
+                if (parts.length !== 2) throw new Error(Locale.t('err_weight_curve_format'));
+                const t = Number(parts[0]);
+                const v = Number(parts[1]);
+                if (!Number.isFinite(t) || t < 0 || !Number.isFinite(v)) {
+                    throw new Error(Locale.t('err_weight_curve_format'));
+                }
+                out[formatSec(t)] = round6(v);
+            }
+            return Object.keys(out).length ? out : fallback;
+        }
+        if (typeof raw === 'object' && !Array.isArray(raw)) {
+            const out = {};
+            for (const [k, v] of Object.entries(raw)) {
+                const t = Number(k);
+                const val = typeof v === 'object' && v !== null ? Number(v.post ?? v.pre) : Number(v);
+                if (!Number.isFinite(t) || t < 0 || !Number.isFinite(val)) {
+                    throw new Error(Locale.t('err_weight_curve_format'));
+                }
+                out[formatSec(t)] = round6(val);
+            }
+            return Object.keys(out).length ? out : fallback;
+        }
+        throw new Error(Locale.t('err_weight_curve_format'));
+    }
+
+    function formatWeightSpec(weight) {
+        if (typeof weight === 'number') return String(weight);
+        if (weight && typeof weight === 'object') {
+            return Object.entries(weight)
+                .sort((a, b) => Number(a[0]) - Number(b[0]))
+                .map(([t, v]) => `${t}:${typeof v === 'object' ? (v.post ?? v.pre ?? 1) : v}`)
+                .join(', ');
+        }
+        return '1';
+    }
+
+    /**
+     * Compiles per-clip adaptive configuration into canonical AnimCue 0.2.0 JSON blocks.
+     * Validates all invariants identically to Java SceneReader.
+     */
+    function compileForExport(clip, roleSet) {
+        const cfg = get(clip);
+        let maxTime = 0;
+
+        // 1. Blend
+        let blendOut = null;
+        const hasIn = cfg.blend.in.seconds > 1e-6;
+        const hasOut = cfg.blend.out.seconds > 1e-6;
+        if (hasIn || hasOut) {
+            blendOut = {};
+            if (hasIn) {
+                const inObj = {seconds: round6(cfg.blend.in.seconds), curve: cfg.blend.in.curve};
+                if (!cfg.blend.in.root) inObj.root = false;
+                if (!cfg.blend.in.bones) inObj.bones = false;
+                if (!cfg.blend.in.camera) inObj.camera = false;
+                blendOut.in = inObj;
+            }
+            if (hasOut) {
+                const outObj = {
+                    seconds: round6(cfg.blend.out.seconds),
+                    curve: cfg.blend.out.curve,
+                    mode: cfg.blend.out.mode
+                };
+                if (!cfg.blend.out.root) outObj.root = false;
+                if (!cfg.blend.out.bones) outObj.bones = false;
+                if (!cfg.blend.out.camera) outObj.camera = false;
+                blendOut.out = outObj;
+            }
+        }
+
+        // 2. Anchors
+        let anchorsOut = null;
+        if (cfg.anchors.length) {
+            anchorsOut = {};
+            for (const a of cfg.anchors) {
+                if (Object.hasOwn(anchorsOut, a.id)) {
+                    throw new Error(Locale.t('err_duplicate_anchor', {id: a.id}));
+                }
+                if (!a.position && !a.role) {
+                    throw new Error(Locale.t('err_anchor_needs_role_or_pos', {id: a.id}));
+                }
+                const obj = {};
+                if (a.role) obj.role = a.role;
+                if (a.bone) obj.bone = a.bone;
+                if (a.offset.some(v => Math.abs(v) > 1e-6)) obj.offset = a.offset.map(round6);
+                if (a.semantic) obj.semantic = a.semantic;
+                if (a.fallback && (!a.semantic || a.fallback !== a.semantic)) obj.fallback = a.fallback;
+                if (a.clearance) {
+                    obj.clearance = true;
+                    obj.margin = round6(a.margin);
+                }
+                if (a.ground_snap) obj.ground_snap = true;
+                if (a.position) obj.position = a.position.map(round6);
+                if (a.yaw !== null) obj.yaw = round6(a.yaw);
+                anchorsOut[a.id] = obj;
+            }
+        }
+
+        // 3. Per-role Motion Warping
+        const warpByRole = new Map();
+        let warpCount = 0;
+        for (const [role, list] of Object.entries(cfg.roleWarp)) {
+            if (roleSet && !roleSet.has(role)) continue;
+            if (!list.length) continue;
+            const seen = new Set();
+            const outList = [];
+            for (const w of list) {
+                if (seen.has(w.id)) throw new Error(Locale.t('err_duplicate_warp', {role, id: w.id}));
+                seen.add(w.id);
+                if (w.end <= w.start) throw new Error(Locale.t('err_invalid_window', {id: w.id}));
+                maxTime = Math.max(maxTime, w.end);
+                const obj = {
+                    id: w.id,
+                    start: round6(w.start),
+                    end: round6(w.end),
+                    target: w.target,
+                    mode: w.mode,
+                    axes: w.axes,
+                    warp_yaw: w.warp_yaw
+                };
+                if (!w.arc_length_weighted) obj.arc_length_weighted = false;
+                if (Math.abs(w.max_distance - 6.0) > 1e-6) obj.max_distance = round6(w.max_distance);
+                if (Math.abs(w.max_step - 1.5) > 1e-6) obj.max_step = round6(w.max_step);
+                if (Math.abs(w.min_scale - 0.35) > 1e-6) obj.min_scale = round6(w.min_scale);
+                if (Math.abs(w.max_scale - 2.5) > 1e-6) obj.max_scale = round6(w.max_scale);
+                if (w.collision !== 'slide') obj.collision = w.collision;
+                if (w.easing !== 'smoothstep') obj.easing = w.easing;
+                outList.push(obj);
+                warpCount += 1;
+            }
+            warpByRole.set(role, outList);
+        }
+
+        // 4. Per-role IK Constraints
+        const ikByRole = new Map();
+        let ikCount = 0;
+        for (const [role, list] of Object.entries(cfg.roleIk)) {
+            if (roleSet && !roleSet.has(role)) continue;
+            if (!list.length) continue;
+            const seen = new Set();
+            const outList = [];
+            for (const ik of list) {
+                if (seen.has(ik.id)) throw new Error(Locale.t('err_duplicate_ik', {role, id: ik.id}));
+                seen.add(ik.id);
+                if (ik.weight && typeof ik.weight === 'object') {
+                    for (const t of Object.keys(ik.weight)) {
+                        const n = Number(t);
+                        if (Number.isFinite(n) && n >= 0) maxTime = Math.max(maxTime, n);
+                    }
+                }
+                const obj = {
+                    id: ik.id,
+                    type: ik.type,
+                    chain: ik.chain.slice(),
+                    target: ik.target
+                };
+                if (ik.weights.length === ik.chain.length) obj.weights = ik.weights.map(round6);
+                if (ik.effector_offset.some(v => Math.abs(v) > 1e-6)) obj.effector_offset = ik.effector_offset.map(round6);
+                if (ik.type !== 'aim') obj.pole_hint = ik.pole_hint.map(round6);
+                if (ik.weight !== 1) obj.weight = ik.weight;
+                if (ik.type === 'aim') {
+                    if (Math.abs(ik.max_yaw - 75) > 1e-6) obj.max_yaw = round6(ik.max_yaw);
+                    if (Math.abs(ik.max_pitch - 60) > 1e-6) obj.max_pitch = round6(ik.max_pitch);
+                } else {
+                    if (Math.abs(ik.max_reach_ratio - 0.998) > 1e-6) obj.max_reach_ratio = round6(ik.max_reach_ratio);
+                    if (Math.abs(ik.soft_zone_ratio - 0.92) > 1e-6) obj.soft_zone_ratio = round6(ik.soft_zone_ratio);
+                    if (Math.abs(ik.min_angle) > 1e-6) obj.min_angle = round6(ik.min_angle);
+                    if (Math.abs(ik.max_angle - 155) > 1e-6) obj.max_angle = round6(ik.max_angle);
+                }
+                if (ik.type === 'fabrik' && ik.max_iterations !== 8) obj.max_iterations = ik.max_iterations;
+                outList.push(obj);
+                ikCount += 1;
+            }
+            ikByRole.set(role, outList);
+        }
+
+        // 5. Branches
+        let branchesOut = null;
+        if (cfg.branches.length) {
+            const seen = new Set();
+            branchesOut = [];
+            for (const b of cfg.branches) {
+                if (seen.has(b.id)) throw new Error(Locale.t('err_duplicate_branch', {id: b.id}));
+                seen.add(b.id);
+                if (b.trigger === 'marker' && !b.marker) {
+                    throw new Error(Locale.t('err_branch_needs_marker', {id: b.id}));
+                }
+                if (b.trigger === 'window') {
+                    if (b.end < b.start) throw new Error(Locale.t('err_invalid_window', {id: b.id}));
+                    maxTime = Math.max(maxTime, b.end);
+                }
+                const obj = {
+                    id: b.id,
+                    trigger: b.trigger,
+                    condition: b.condition,
+                    target: b.target
+                };
+                if (b.trigger === 'marker') obj.marker = b.marker;
+                if (b.trigger === 'window') {
+                    obj.start = round6(b.start);
+                    obj.end = round6(b.end);
+                }
+                if (b.blend_seconds > 1e-6) obj.blend_seconds = round6(b.blend_seconds);
+                if (b.priority !== 0) obj.priority = b.priority;
+                if (!b.inherit_bindings) obj.inherit_bindings = false;
+                if (!b.inherit_warp_targets) obj.inherit_warp_targets = false;
+                branchesOut.push(obj);
+            }
+        }
+
+        return {
+            blend: blendOut,
+            anchors: anchorsOut,
+            branches: branchesOut,
+            warpByRole,
+            ikByRole,
+            maxTime,
+            stats: {
+                hasBlend: Boolean(blendOut),
+                anchorCount: anchorsOut ? Object.keys(anchorsOut).length : 0,
+                warpCount,
+                ikCount,
+                branchCount: branchesOut ? branchesOut.length : 0
+            }
+        };
+    }
+
+    /** Imports blend, anchors, branches, and per-participant motion_warping / ik from a scene JSON extension. */
+    function importFromExtension(clip, ext) {
+        if (!clip || !ext || typeof ext !== 'object') return false;
+        const cfg = emptyConfig();
+        let any = false;
+
+        if (ext.blend && typeof ext.blend === 'object') {
+            const normalized = normalizeConfig({blend: ext.blend});
+            cfg.blend = normalized.blend;
+            if (cfg.blend.in.seconds > 0 || cfg.blend.out.seconds > 0) any = true;
+        }
+        if (ext.anchors && typeof ext.anchors === 'object' && !Array.isArray(ext.anchors)) {
+            for (const [id, raw] of Object.entries(ext.anchors)) {
+                if (!raw || typeof raw !== 'object') continue;
+                const a = normalizeAnchor({...raw, id});
+                if (a) { cfg.anchors.push(a); any = true; }
+            }
+        }
+        if (Array.isArray(ext.branches)) {
+            for (const raw of ext.branches) {
+                const b = normalizeBranch(raw);
+                if (b) { cfg.branches.push(b); any = true; }
+            }
+        }
+        for (const p of ext.participants ?? []) {
+            if (!p?.role) continue;
+            if (Array.isArray(p.motion_warping) && p.motion_warping.length) {
+                const list = p.motion_warping.map(normalizeWarp).filter(Boolean);
+                if (list.length) { cfg.roleWarp[p.role] = list; any = true; }
+            }
+            if (Array.isArray(p.ik) && p.ik.length) {
+                const list = p.ik.map(normalizeIk).filter(Boolean);
+                if (list.length) { cfg.roleIk[p.role] = list; any = true; }
+            }
+        }
+
+        if (any) clip[PROP_KEY] = cfg;
+        return any;
+    }
+
+    /** Generates a complete Universal Grab adaptive triad (Anchors + Motion Warping + Dual-Hand & Aim IK + Blend). */
+    function applyUniversalGrabPreset(clip, attackerRole, victimRole, options = {}) {
+        if (!clip) throw new Error(Locale.t('err_no_animation'));
+        if (!attackerRole || !victimRole || attackerRole === victimRole) {
+            throw new Error(Locale.t('err_preset_distinct_roles'));
+        }
+        const contactTime = positiveNumber(options.contactTime, 0.35);
+        const releaseTime = Math.max(contactTime + 0.1, positiveNumber(options.releaseTime, 0.9));
+        const endTime = Math.max(releaseTime + 0.2, Number(clip.length) || 1.2);
+        if (endTime > (Number(clip.length) || 0)) clip.length = round6(endTime);
+
+        return update(clip, cfg => {
+            cfg.blend.in = {seconds: 0.15, curve: 'smoothstep', root: true, bones: true, camera: true};
+            cfg.blend.out = {seconds: 0.2, curve: 'ease_out_quad', mode: 'post_release', root: true, bones: true, camera: true};
+
+            const upsert = (arr, item) => {
+                const idx = arr.findIndex(x => x.id === item.id);
+                if (idx >= 0) arr[idx] = item;
+                else arr.push(item);
+            };
+
+            const standId = `${victimRole}_stand`;
+            const leftGripId = `${victimRole}_left_grip`;
+            const rightGripId = `${victimRole}_right_grip`;
+            const headId = `${victimRole}_head`;
+
+            upsert(cfg.anchors, normalizeAnchor({
+                id: standId, role: victimRole, semantic: 'front_chest',
+                clearance: true, margin: 0.12, ground_snap: true
+            }));
+            upsert(cfg.anchors, normalizeAnchor({
+                id: leftGripId, role: victimRole, bone: 'left_arm',
+                offset: [0, -2, 2], fallback: 'left_shoulder'
+            }));
+            upsert(cfg.anchors, normalizeAnchor({
+                id: rightGripId, role: victimRole, bone: 'right_arm',
+                offset: [0, -2, 2], fallback: 'right_shoulder'
+            }));
+            upsert(cfg.anchors, normalizeAnchor({
+                id: headId, role: victimRole, bone: 'head', fallback: 'eye'
+            }));
+
+            cfg.roleWarp[attackerRole] ??= [];
+            upsert(cfg.roleWarp[attackerRole], normalizeWarp({
+                id: `approach_${victimRole}`, start: 0, end: contactTime, target: standId,
+                mode: 'hybrid_approach', axes: 'xz', warp_yaw: true, max_distance: 5.0
+            }));
+
+            cfg.roleIk[attackerRole] ??= [];
+            const rampStart = round6(Math.max(0, contactTime - 0.2));
+            const fadeEnd = round6(Math.min(endTime, releaseTime + 0.2));
+            upsert(cfg.roleIk[attackerRole], normalizeIk({
+                id: 'aim_upper_body', type: 'aim', chain: ['torso', 'head'], weights: [0.35, 0.65],
+                target: headId, max_yaw: 75, max_pitch: 60,
+                weight: {'0': 0, [formatSec(round6(contactTime * 0.6))]: 1, [formatSec(releaseTime)]: 1, [formatSec(fadeEnd)]: 0}
+            }));
+            upsert(cfg.roleIk[attackerRole], normalizeIk({
+                id: 'left_hand_grip', type: 'two_bone', chain: ['left_arm'], target: leftGripId,
+                pole_hint: [0.35, -0.75, -0.55],
+                weight: {[formatSec(rampStart)]: 0, [formatSec(contactTime)]: 1, [formatSec(releaseTime)]: 1, [formatSec(fadeEnd)]: 0}
+            }));
+            upsert(cfg.roleIk[attackerRole], normalizeIk({
+                id: 'right_hand_grip', type: 'two_bone', chain: ['right_arm'], target: rightGripId,
+                pole_hint: [-0.35, -0.75, -0.55],
+                weight: {[formatSec(rampStart)]: 0, [formatSec(contactTime)]: 1, [formatSec(releaseTime)]: 1, [formatSec(fadeEnd)]: 0}
+            }));
+        }, 'Apply AnimCue Universal Grab preset');
+    }
+
+    function summary(clip) {
+        const cfg = get(clip);
+        let warpCount = 0;
+        for (const list of Object.values(cfg.roleWarp)) warpCount += list.length;
+        let ikCount = 0;
+        for (const list of Object.values(cfg.roleIk)) ikCount += list.length;
+        return {
+            hasBlend: cfg.blend.in.seconds > 1e-6 || cfg.blend.out.seconds > 1e-6,
+            blendIn: cfg.blend.in.seconds,
+            blendOut: cfg.blend.out.seconds,
+            blendOutMode: cfg.blend.out.mode,
+            anchorCount: cfg.anchors.length,
+            anchorIds: cfg.anchors.map(a => a.id),
+            warpCount,
+            ikCount,
+            branchCount: cfg.branches.length,
+            roleWarpCounts: Object.fromEntries(Object.entries(cfg.roleWarp).map(([k, v]) => [k, v.length])),
+            roleIkCounts: Object.fromEntries(Object.entries(cfg.roleIk).map(([k, v]) => [k, v.length]))
+        };
+    }
+
+    function nonNegNumber(v, fb) {
+        const n = Number(v);
+        return Number.isFinite(n) && n >= 0 ? n : fb;
+    }
+
+    function positiveNumber(v, fb) {
+        const n = Number(v);
+        return Number.isFinite(n) && n > 0 ? n : fb;
+    }
+
+    function clampNum(n, min, max, fb) {
+        if (!Number.isFinite(n)) return fb;
+        return Math.max(min, Math.min(max, n));
+    }
+
+    function enumVal(v, list, fb) {
+        const s = String(v ?? '').trim().toLowerCase();
+        return list.includes(s) ? s : fb;
+    }
+
+    function vec3OrZero(v) {
+        if (Array.isArray(v) && v.length === 3 && v.every(x => Number.isFinite(Number(x)))) {
+            return v.map(Number);
+        }
+        return [0, 0, 0];
+    }
+
+    function round6(n) {
+        return Math.round(Number(n) * 1e6) / 1e6;
+    }
+
+    function formatSec(n) {
+        const v = round6(n);
+        return Number.isInteger(v) ? String(v) : String(v);
+    }
+
+    return {
+        PROP_KEY,
+        SEMANTIC_POINTS,
+        WARP_MODES,
+        WARP_AXES,
+        COLLISION_POLICIES,
+        BLEND_CURVES,
+        BLEND_OUT_MODES,
+        IK_TYPES,
+        BRANCH_TRIGGERS,
+        register,
+        get,
+        save,
+        update,
+        renameRole,
+        removeRole,
+        normalizeAnchor,
+        normalizeWarp,
+        normalizeIk,
+        normalizeBranch,
+        parseWeightSpec,
+        formatWeightSpec,
+        compileForExport,
+        importFromExtension,
+        applyUniversalGrabPreset,
+        summary
     };
 })();
 
@@ -1696,11 +2583,16 @@ const InteractionCodec = (() => {
         });
 
         let activeCameraCount = 0;
+        let adaptiveTotals = {hasBlend: false, anchorCount: 0, warpCount: 0, ikCount: 0, branchCount: 0};
         for (const clip of animations) {
             if (Object.hasOwn(primary, clip.name)) throw new Error(Locale.t('err_duplicate_anim_name', {name: clip.name}));
             const animation = codec.compileAnimation(clip);
             const rawCamera = cameraName && animation.bones?.[cameraName] ? animation.bones[cameraName] : null;
             if (cameraName && animation.bones) delete animation.bones[cameraName];
+
+            const adaptive = typeof AdaptiveConfig !== 'undefined'
+                ? AdaptiveConfig.compileForExport(clip, roles)
+                : {blend: null, anchors: null, branches: null, warpByRole: new Map(), ikByRole: new Map(), maxTime: 0, stats: {hasBlend: false, anchorCount: 0, warpCount: 0, ikCount: 0, branchCount: 0}};
 
             const byRoleRaw = new Map(rigs.map(entry => [entry.slot.role, {rootTrack: null, childBones: Object.create(null)}]));
             for (const [name, track] of Object.entries(animation.bones ?? {})) {
@@ -1793,18 +2685,25 @@ const InteractionCodec = (() => {
                 const roleParticles = roleFx?.particle_effects;
                 const hasRoleSounds = Boolean(roleSounds && Object.keys(roleSounds).length);
                 const hasRoleParticles = Boolean(roleParticles && Object.keys(roleParticles).length);
+                const roleWarp = adaptive.warpByRole.get(entry.slot.role);
+                const roleIk = adaptive.ikByRole.get(entry.slot.role);
+                const hasRoleWarp = Boolean(roleWarp && roleWarp.length);
+                const hasRoleIk = Boolean(roleIk && roleIk.length);
                 if (hasRoleSounds) maxTime = Math.max(maxTime, maxEffectTime(roleSounds));
                 if (hasRoleParticles) maxTime = Math.max(maxTime, maxEffectTime(roleParticles));
 
-                if (Object.keys(outBones).length || hasRoleSounds || hasRoleParticles) {
+                if (Object.keys(outBones).length || hasRoleSounds || hasRoleParticles || hasRoleWarp || hasRoleIk) {
                     const outParticipant = {...entry.slot};
                     if (Object.keys(outBones).length) outParticipant.bones = outBones;
                     if (hasRoleSounds) outParticipant.sound_effects = roleSounds;
                     if (hasRoleParticles) outParticipant.particle_effects = roleParticles;
+                    if (hasRoleWarp) outParticipant.motion_warping = roleWarp;
+                    if (hasRoleIk) outParticipant.ik = roleIk;
                     activeParticipants.push(outParticipant);
                 }
             }
 
+            maxTime = Math.max(maxTime, adaptive.maxTime);
             let cameraOut = null;
             if (rawCamera) {
                 cameraOut = numericCameraTrack(rawCamera);
@@ -1823,7 +2722,15 @@ const InteractionCodec = (() => {
                 formatMarkers(animation.timeline);
                 const ext = {participants: activeParticipants};
                 if (cameraOut) ext.camera = cameraOut;
+                if (adaptive.blend) ext.blend = adaptive.blend;
+                if (adaptive.anchors) ext.anchors = adaptive.anchors;
+                if (adaptive.branches) ext.branches = adaptive.branches;
                 interactions[clip.name] = ext;
+                if (adaptive.stats.hasBlend) adaptiveTotals.hasBlend = true;
+                adaptiveTotals.anchorCount += adaptive.stats.anchorCount;
+                adaptiveTotals.warpCount += adaptive.stats.warpCount;
+                adaptiveTotals.ikCount += adaptive.stats.ikCount;
+                adaptiveTotals.branchCount += adaptive.stats.branchCount;
             }
             primary[clip.name] = animation;
         }
@@ -1838,7 +2745,8 @@ const InteractionCodec = (() => {
                 participantCount: rigs.length,
                 hasCamera: activeCameraCount > 0,
                 palConvertedRoles: Array.from(palConvertedRoles),
-                moreRotationRoles: Array.from(moreRotationRoles)
+                moreRotationRoles: Array.from(moreRotationRoles),
+                ...adaptiveTotals
             }
         };
     }
@@ -2413,6 +3321,9 @@ const InteractionCodec = (() => {
                         if (ext.camera[ch] !== undefined) applyCurveToAnimator(camAnim, ch, ext.camera[ch], {fromBedrock: true});
                     }
                     cameraTracksLoaded += 1;
+                }
+                if (typeof AdaptiveConfig !== 'undefined') {
+                    AdaptiveConfig.importFromExtension(clip, ext);
                 }
             }
 
@@ -3105,6 +4016,451 @@ const StudioDialogs = (() => {
     };
 })();
 
+const AdaptiveDialogs = (() => {
+    const guard = StudioDialogs.guard;
+
+    function requireClip() {
+        if (!StudioDialogs.ready()) throw new Error(Locale.t('err_no_project'));
+        return Animation.selected || Participants.ensureDefaultAnimation();
+    }
+
+    function roleOptions(includeEmpty = false) {
+        const opts = includeEmpty ? {'': '—'} : {};
+        for (const root of Participants.roots()) {
+            const r = root[Participants.slotKey]?.role;
+            if (r) opts[r] = r;
+        }
+        return opts;
+    }
+
+    function enumOptions(values, includeEmpty = false) {
+        const opts = includeEmpty ? {'': '—'} : {};
+        for (const v of values) opts[v] = v;
+        return opts;
+    }
+
+    function currentSelectedBone() {
+        const g = Group.first_selected;
+        if (!g) return {role: '', bone: ''};
+        const root = Participants.rootOf(g);
+        const role = root?.[Participants.slotKey]?.role || '';
+        const bone = g === root ? '' : (g[Participants.boneKey] || g.name || '');
+        return {role, bone};
+    }
+
+    function openListManager({id, title, items, onAdd, onEdit, onDelete}) {
+        const dialog = new Dialog({
+            id,
+            title,
+            buttons: [Locale.t('btn_add_item'), Locale.t('btn_close')],
+            confirmIndex: 1,
+            cancelIndex: 1,
+            component: {
+                data() {
+                    return {items};
+                },
+                methods: {
+                    t: (key, params) => Locale.t(key, params),
+                    editItem(idx) {
+                        dialog.hide();
+                        onEdit(idx);
+                    },
+                    deleteItem(idx) {
+                        dialog.hide();
+                        onDelete(idx);
+                    }
+                },
+                template: `
+                    <div style="display:flex;flex-direction:column;gap:6px;min-width:340px;">
+                        <div v-if="!items.length" style="padding:14px;text-align:center;opacity:0.7;border:1px dashed var(--color-border);border-radius:4px;">
+                            —
+                        </div>
+                        <div v-else style="max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;">
+                            <div v-for="(item, idx) in items" :key="item.key"
+                                 style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--color-border);border-radius:4px;background:var(--color-back);">
+                                <div style="flex:1;min-width:0;">
+                                    <div style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ item.title }}</div>
+                                    <div style="font-size:11px;opacity:0.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ item.sub }}</div>
+                                </div>
+                                <button type="button" style="min-width:0;padding:2px 8px;" @click="editItem(idx)">{{ t('btn_edit_item') }}</button>
+                                <button type="button" style="min-width:0;padding:2px 8px;" @click="deleteItem(idx)">{{ t('btn_delete_item') }}</button>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            onButton(index) {
+                if (index === 0) {
+                    dialog.hide();
+                    onAdd();
+                    return false;
+                }
+            }
+        });
+        dialog.show();
+    }
+
+    function editBlend(clipArg) {
+        const clip = clipArg || requireClip();
+        const cfg = AdaptiveConfig.get(clip);
+        new Dialog({
+            id: 'animcue_blend_dialog',
+            title: Locale.t('dialog_blend_title'),
+            form: {
+                inSeconds: {label: Locale.t('field_blend_in'), type: 'number', value: cfg.blend.in.seconds, min: 0, step: 0.05},
+                inCurve: {label: Locale.t('field_blend_in_curve'), type: 'select', options: enumOptions(AdaptiveConfig.BLEND_CURVES), value: cfg.blend.in.curve},
+                outSeconds: {label: Locale.t('field_blend_out'), type: 'number', value: cfg.blend.out.seconds, min: 0, step: 0.05},
+                outCurve: {label: Locale.t('field_blend_out_curve'), type: 'select', options: enumOptions(AdaptiveConfig.BLEND_CURVES), value: cfg.blend.out.curve},
+                outMode: {label: Locale.t('field_blend_out_mode'), type: 'select', options: enumOptions(AdaptiveConfig.BLEND_OUT_MODES), value: cfg.blend.out.mode},
+                blendRoot: {label: Locale.t('field_blend_root'), type: 'checkbox', value: cfg.blend.in.root},
+                blendBones: {label: Locale.t('field_blend_bones'), type: 'checkbox', value: cfg.blend.in.bones},
+                blendCamera: {label: Locale.t('field_blend_camera'), type: 'checkbox', value: cfg.blend.in.camera}
+            },
+            onConfirm: guard(res => {
+                AdaptiveConfig.update(clip, next => {
+                    next.blend.in = {
+                        seconds: Number(res.inSeconds) || 0,
+                        curve: res.inCurve,
+                        root: Boolean(res.blendRoot),
+                        bones: Boolean(res.blendBones),
+                        camera: Boolean(res.blendCamera)
+                    };
+                    next.blend.out = {
+                        seconds: Number(res.outSeconds) || 0,
+                        curve: res.outCurve,
+                        mode: res.outMode,
+                        root: Boolean(res.blendRoot),
+                        bones: Boolean(res.blendBones),
+                        camera: Boolean(res.blendCamera)
+                    };
+                }, 'Edit AnimCue scene blend');
+                Blockbench.showQuickMessage(Locale.t('msg_saved_adaptive'), 2200);
+            })
+        }).show();
+    }
+
+    function manageAnchors(clipArg) {
+        const clip = clipArg || requireClip();
+        const cfg = AdaptiveConfig.get(clip);
+        const items = cfg.anchors.map((a, idx) => ({
+            key: `${a.id}_${idx}`,
+            title: a.id,
+            sub: [a.role, a.bone ? `bone:${a.bone}` : '', a.semantic || a.fallback, a.clearance ? `clearance+${a.margin}` : ''].filter(Boolean).join(' · ')
+        }));
+        openListManager({
+            id: 'animcue_anchors_mgr',
+            title: Locale.t('dialog_anchors_title', {clip: clip.name}),
+            items,
+            onAdd: () => editAnchor(clip, -1),
+            onEdit: idx => editAnchor(clip, idx),
+            onDelete: idx => {
+                AdaptiveConfig.update(clip, next => { next.anchors.splice(idx, 1); }, 'Delete AnimCue anchor');
+                manageAnchors(clip);
+            }
+        });
+    }
+
+    function editAnchor(clip, index) {
+        const cfg = AdaptiveConfig.get(clip);
+        const sel = currentSelectedBone();
+        const existing = index >= 0 ? cfg.anchors[index] : {
+            id: sel.role ? `${sel.role}_${sel.bone || 'anchor'}` : `anchor_${cfg.anchors.length + 1}`,
+            role: sel.role || Participants.roots()[0]?.[Participants.slotKey]?.role || '',
+            bone: sel.bone || '',
+            offset: [0, 0, 0],
+            semantic: '',
+            fallback: 'chest',
+            clearance: false,
+            margin: 0.12,
+            ground_snap: false
+        };
+        new Dialog({
+            id: 'animcue_anchor_edit',
+            title: Locale.t('dialog_anchor_edit'),
+            form: {
+                id: {label: Locale.t('field_anchor_id'), type: 'text', value: existing.id},
+                role: {label: Locale.t('field_anchor_role'), type: 'select', options: roleOptions(true), value: existing.role},
+                bone: {label: Locale.t('field_anchor_bone'), type: 'text', value: existing.bone},
+                offset: {label: Locale.t('field_anchor_offset'), type: 'vector', value: existing.offset},
+                semantic: {label: Locale.t('field_anchor_semantic'), type: 'select', options: enumOptions(AdaptiveConfig.SEMANTIC_POINTS, true), value: existing.semantic},
+                fallback: {label: Locale.t('field_anchor_fallback'), type: 'select', options: enumOptions(AdaptiveConfig.SEMANTIC_POINTS), value: existing.fallback || 'chest'},
+                clearance: {label: Locale.t('field_anchor_clearance'), type: 'checkbox', value: existing.clearance},
+                margin: {label: Locale.t('field_anchor_margin'), type: 'number', value: existing.margin, min: 0, step: 0.02},
+                ground_snap: {label: Locale.t('field_anchor_ground_snap'), type: 'checkbox', value: existing.ground_snap}
+            },
+            onConfirm: guard(res => {
+                const entry = AdaptiveConfig.normalizeAnchor({
+                    id: res.id,
+                    role: res.role,
+                    bone: res.bone,
+                    offset: res.offset,
+                    semantic: res.semantic,
+                    fallback: res.fallback,
+                    clearance: Boolean(res.clearance),
+                    margin: Number(res.margin) || 0,
+                    ground_snap: Boolean(res.ground_snap)
+                });
+                if (!entry) throw new Error(Locale.t('err_anchor_needs_role_or_pos', {id: res.id || ''}));
+                AdaptiveConfig.update(clip, next => {
+                    if (index >= 0) next.anchors[index] = entry;
+                    else next.anchors.push(entry);
+                }, 'Edit AnimCue target anchor');
+                manageAnchors(clip);
+            })
+        }).show();
+    }
+
+    function resolveRole(roleArg) {
+        if (roleArg) return roleArg;
+        const selected = Participants.rootOf(Group.first_selected ?? Outliner.selected[0]);
+        if (selected?.[Participants.slotKey]?.role) return selected[Participants.slotKey].role;
+        const first = Participants.roots()[0]?.[Participants.slotKey]?.role;
+        if (!first) throw new Error(Locale.t('err_select_participant'));
+        return first;
+    }
+
+    function manageWarp(roleArg, clipArg) {
+        const clip = clipArg || requireClip();
+        const role = resolveRole(roleArg);
+        const list = AdaptiveConfig.get(clip).roleWarp[role] || [];
+        const items = list.map((w, idx) => ({
+            key: `${w.id}_${idx}`,
+            title: `${w.id} (${w.start}s → ${w.end}s)`,
+            sub: `${w.mode} · target:${w.target} · ${w.axes}${w.warp_yaw ? ' + yaw' : ''}`
+        }));
+        openListManager({
+            id: 'animcue_warp_mgr',
+            title: Locale.t('dialog_warp_title', {role}),
+            items,
+            onAdd: () => editWarp(clip, role, -1),
+            onEdit: idx => editWarp(clip, role, idx),
+            onDelete: idx => {
+                AdaptiveConfig.update(clip, next => {
+                    next.roleWarp[role]?.splice(idx, 1);
+                }, 'Delete AnimCue warp window');
+                manageWarp(role, clip);
+            }
+        });
+    }
+
+    function editWarp(clip, role, index) {
+        const cfg = AdaptiveConfig.get(clip);
+        const list = cfg.roleWarp[role] || [];
+        const now = Math.round((typeof Timeline !== 'undefined' ? (Timeline.time || 0) : 0) * 1000) / 1000;
+        const existing = index >= 0 ? list[index] : {
+            id: `warp_${list.length + 1}`,
+            start: now,
+            end: Math.round((now + 0.35) * 1000) / 1000,
+            target: cfg.anchors[0]?.id || '',
+            mode: 'hybrid_approach',
+            axes: 'xz',
+            warp_yaw: true,
+            arc_length_weighted: true,
+            max_distance: 6.0,
+            collision: 'slide'
+        };
+        new Dialog({
+            id: 'animcue_warp_edit',
+            title: Locale.t('dialog_warp_edit'),
+            form: {
+                id: {label: Locale.t('field_warp_id'), type: 'text', value: existing.id},
+                start: {label: Locale.t('field_warp_start'), type: 'number', value: existing.start, min: 0, step: 0.05},
+                end: {label: Locale.t('field_warp_end'), type: 'number', value: existing.end, min: 0.05, step: 0.05},
+                target: {label: Locale.t('field_warp_target'), type: 'text', value: existing.target},
+                mode: {label: Locale.t('field_warp_mode'), type: 'select', options: enumOptions(AdaptiveConfig.WARP_MODES), value: existing.mode},
+                axes: {label: Locale.t('field_warp_axes'), type: 'select', options: enumOptions(AdaptiveConfig.WARP_AXES), value: existing.axes},
+                warp_yaw: {label: Locale.t('field_warp_yaw'), type: 'checkbox', value: existing.warp_yaw},
+                arc_length_weighted: {label: Locale.t('field_warp_arc'), type: 'checkbox', value: existing.arc_length_weighted},
+                max_distance: {label: Locale.t('field_warp_max_dist'), type: 'number', value: existing.max_distance, min: 0.25, step: 0.5},
+                collision: {label: Locale.t('field_warp_collision'), type: 'select', options: enumOptions(AdaptiveConfig.COLLISION_POLICIES), value: existing.collision}
+            },
+            onConfirm: guard(res => {
+                if (Number(res.end) <= Number(res.start)) throw new Error(Locale.t('err_invalid_window', {id: res.id || ''}));
+                const entry = AdaptiveConfig.normalizeWarp(res);
+                if (!entry) throw new Error(Locale.t('err_invalid_window', {id: res.id || ''}));
+                AdaptiveConfig.update(clip, next => {
+                    next.roleWarp[role] ??= [];
+                    if (index >= 0) next.roleWarp[role][index] = entry;
+                    else next.roleWarp[role].push(entry);
+                }, 'Edit AnimCue motion warping');
+                manageWarp(role, clip);
+            })
+        }).show();
+    }
+
+    function manageIk(roleArg, clipArg) {
+        const clip = clipArg || requireClip();
+        const role = resolveRole(roleArg);
+        const list = AdaptiveConfig.get(clip).roleIk[role] || [];
+        const items = list.map((ik, idx) => ({
+            key: `${ik.id}_${idx}`,
+            title: `${ik.id} [${ik.type}]`,
+            sub: `${ik.chain.join(' → ')} · target:${ik.target} · w:${AdaptiveConfig.formatWeightSpec(ik.weight)}`
+        }));
+        openListManager({
+            id: 'animcue_ik_mgr',
+            title: Locale.t('dialog_ik_title', {role}),
+            items,
+            onAdd: () => editIk(clip, role, -1),
+            onEdit: idx => editIk(clip, role, idx),
+            onDelete: idx => {
+                AdaptiveConfig.update(clip, next => {
+                    next.roleIk[role]?.splice(idx, 1);
+                }, 'Delete AnimCue IK constraint');
+                manageIk(role, clip);
+            }
+        });
+    }
+
+    function editIk(clip, role, index) {
+        const cfg = AdaptiveConfig.get(clip);
+        const list = cfg.roleIk[role] || [];
+        const sel = currentSelectedBone();
+        const existing = index >= 0 ? list[index] : {
+            id: `ik_${list.length + 1}`,
+            type: 'two_bone',
+            chain: [sel.role === role && sel.bone ? sel.bone : 'right_arm'],
+            weights: [],
+            target: cfg.anchors[0]?.id || '',
+            pole_hint: [0, -0.35, -1],
+            weight: 1.0,
+            max_yaw: 75,
+            max_pitch: 60,
+            max_iterations: 8
+        };
+        new Dialog({
+            id: 'animcue_ik_edit',
+            title: Locale.t('dialog_ik_edit'),
+            form: {
+                id: {label: Locale.t('field_ik_id'), type: 'text', value: existing.id},
+                type: {label: Locale.t('field_ik_type'), type: 'select', options: enumOptions(AdaptiveConfig.IK_TYPES), value: existing.type},
+                chain: {label: Locale.t('field_ik_chain'), type: 'text', value: existing.chain.join(', ')},
+                weights: {label: Locale.t('field_ik_weights'), type: 'text', value: existing.weights.join(', ')},
+                target: {label: Locale.t('field_ik_target'), type: 'text', value: existing.target},
+                pole_hint: {label: Locale.t('field_ik_pole'), type: 'vector', value: existing.pole_hint},
+                weight: {label: Locale.t('field_ik_weight'), type: 'text', value: AdaptiveConfig.formatWeightSpec(existing.weight)},
+                max_yaw: {label: Locale.t('field_ik_max_yaw'), type: 'number', value: existing.max_yaw, min: 0, max: 180, step: 5},
+                max_pitch: {label: Locale.t('field_ik_max_pitch'), type: 'number', value: existing.max_pitch, min: 0, max: 180, step: 5},
+                max_iterations: {label: Locale.t('field_ik_iterations'), type: 'number', value: existing.max_iterations, min: 1, max: 32, step: 1}
+            },
+            onConfirm: guard(res => {
+                const entry = AdaptiveConfig.normalizeIk({
+                    ...res,
+                    weight: AdaptiveConfig.parseWeightSpec(res.weight, 1.0)
+                });
+                if (!entry) throw new Error(Locale.t('err_invalid_window', {id: res.id || ''}));
+                AdaptiveConfig.update(clip, next => {
+                    next.roleIk[role] ??= [];
+                    if (index >= 0) next.roleIk[role][index] = entry;
+                    else next.roleIk[role].push(entry);
+                }, 'Edit AnimCue IK constraint');
+                manageIk(role, clip);
+            })
+        }).show();
+    }
+
+    function manageBranches(clipArg) {
+        const clip = clipArg || requireClip();
+        const list = AdaptiveConfig.get(clip).branches;
+        const items = list.map((b, idx) => ({
+            key: `${b.id}_${idx}`,
+            title: `${b.id} (${b.trigger}${b.trigger === 'marker' ? ':' + b.marker : (b.trigger === 'window' ? ` ${b.start}–${b.end}s` : '')})`,
+            sub: `if ${b.condition} → ${b.target} (fade ${b.blend_seconds}s, p=${b.priority})`
+        }));
+        openListManager({
+            id: 'animcue_branches_mgr',
+            title: Locale.t('dialog_branches_title', {clip: clip.name}),
+            items,
+            onAdd: () => editBranch(clip, -1),
+            onEdit: idx => editBranch(clip, idx),
+            onDelete: idx => {
+                AdaptiveConfig.update(clip, next => { next.branches.splice(idx, 1); }, 'Delete AnimCue branch');
+                manageBranches(clip);
+            }
+        });
+    }
+
+    function editBranch(clip, index) {
+        const list = AdaptiveConfig.get(clip).branches;
+        const otherClip = (Animation.all ?? []).find(a => a !== clip)?.name || '';
+        const existing = index >= 0 ? list[index] : {
+            id: `branch_${list.length + 1}`,
+            trigger: 'marker',
+            marker: '',
+            start: 0,
+            end: Math.min(Number(clip.length) || 1, 0.5),
+            condition: '',
+            target: otherClip,
+            blend_seconds: 0.18,
+            priority: 10
+        };
+        new Dialog({
+            id: 'animcue_branch_edit',
+            title: Locale.t('dialog_branch_edit'),
+            form: {
+                id: {label: Locale.t('field_branch_id'), type: 'text', value: existing.id},
+                trigger: {label: Locale.t('field_branch_trigger'), type: 'select', options: enumOptions(AdaptiveConfig.BRANCH_TRIGGERS), value: existing.trigger},
+                marker: {label: Locale.t('field_branch_marker'), type: 'text', value: existing.marker},
+                start: {label: Locale.t('field_branch_start'), type: 'number', value: existing.start, min: 0, step: 0.05},
+                end: {label: Locale.t('field_branch_end'), type: 'number', value: existing.end, min: 0, step: 0.05},
+                condition: {label: Locale.t('field_branch_condition'), type: 'text', value: existing.condition},
+                target: {label: Locale.t('field_branch_target'), type: 'text', value: existing.target},
+                blend_seconds: {label: Locale.t('field_branch_blend'), type: 'number', value: existing.blend_seconds, min: 0, step: 0.05},
+                priority: {label: Locale.t('field_branch_priority'), type: 'number', value: existing.priority, step: 1}
+            },
+            onConfirm: guard(res => {
+                if (res.trigger === 'marker' && !String(res.marker || '').trim()) {
+                    throw new Error(Locale.t('err_branch_needs_marker', {id: res.id || ''}));
+                }
+                const entry = AdaptiveConfig.normalizeBranch(res);
+                if (!entry) throw new Error(Locale.t('err_invalid_window', {id: res.id || ''}));
+                AdaptiveConfig.update(clip, next => {
+                    if (index >= 0) next.branches[index] = entry;
+                    else next.branches.push(entry);
+                }, 'Edit AnimCue branch rule');
+                manageBranches(clip);
+            })
+        }).show();
+    }
+
+    function universalGrabPreset(clipArg) {
+        const clip = clipArg || requireClip();
+        const roots = Participants.roots();
+        if (roots.length < 2) throw new Error(Locale.t('err_preset_distinct_roles'));
+        const roleOpts = roleOptions(false);
+        const roleNames = Object.keys(roleOpts);
+        new Dialog({
+            id: 'animcue_preset_grab',
+            title: Locale.t('dialog_preset_grab_title'),
+            form: {
+                attacker: {label: Locale.t('field_preset_attacker'), type: 'select', options: roleOpts, value: roleNames[0]},
+                victim: {label: Locale.t('field_preset_victim'), type: 'select', options: roleOpts, value: roleNames[1]},
+                contactTime: {label: Locale.t('field_preset_contact'), type: 'number', value: 0.35, min: 0.05, step: 0.05},
+                releaseTime: {label: Locale.t('field_preset_release'), type: 'number', value: 0.9, min: 0.1, step: 0.05}
+            },
+            onConfirm: guard(res => {
+                AdaptiveConfig.applyUniversalGrabPreset(clip, res.attacker, res.victim, {
+                    contactTime: Number(res.contactTime),
+                    releaseTime: Number(res.releaseTime)
+                });
+                Blockbench.showQuickMessage(Locale.t('msg_preset_grab_applied', {
+                    attacker: res.attacker,
+                    victim: res.victim
+                }), 3200);
+            })
+        }).show();
+    }
+
+    return {
+        editBlend,
+        manageAnchors,
+        manageWarp,
+        manageIk,
+        manageBranches,
+        universalGrabPreset
+    };
+})();
+
 const StudioPanel = (() => {
     let panel = null;
     let cssHandle = null;
@@ -3381,10 +4737,14 @@ const StudioPanel = (() => {
         const primaryRig = hasProject ? PalBridge.detectPrimaryRig() : null;
         const selectedRoot = hasProject ? Participants.rootOf(Group.first_selected ?? Outliner.selected[0]) : null;
         const camera = hasProject ? SceneCameraRig.find() : null;
+        const activeClip = hasProject && typeof Animation !== 'undefined' ? (Animation.selected || null) : null;
+        const adaptive = activeClip && typeof AdaptiveConfig !== 'undefined' ? AdaptiveConfig.summary(activeClip) : null;
 
         const participants = hasProject ? Participants.roots().map((root, index) => {
             const slot = root[Participants.slotKey];
             const rig = PalBridge.detectParticipantRig(root);
+            const warpCount = adaptive?.roleWarpCounts?.[slot.role] || 0;
+            const ikCount = adaptive?.roleIkCounts?.[slot.role] || 0;
             return {
                 uuid: root.uuid,
                 index: index + 1,
@@ -3393,6 +4753,8 @@ const StudioPanel = (() => {
                 id: slot.id,
                 visible: root.visibility !== false,
                 selected: root === selectedRoot,
+                warpCount,
+                ikCount,
                 rigBadge: rig ? (rig.preset === 'dragoncore' ? Locale.t('badge_dragoncore') : Locale.t('badge_pal')) : ''
             };
         }) : [];
@@ -3408,7 +4770,10 @@ const StudioPanel = (() => {
                 : '',
             participants,
             hasCamera: Boolean(camera),
-            cameraSelected: Boolean(camera && Group.first_selected === camera)
+            cameraSelected: Boolean(camera && Group.first_selected === camera),
+            activeClipName: activeClip ? activeClip.name : '',
+            selectedRole: selectedRoot?.[Participants.slotKey]?.role || (participants[0]?.role || ''),
+            adaptive
         };
     }
 
@@ -3475,6 +4840,17 @@ const StudioPanel = (() => {
                 name: Locale.t('tip_edit'),
                 icon: 'edit',
                 click: StudioDialogs.guard(() => StudioDialogs.editParticipant(root))
+            },
+            '_',
+            {
+                name: Locale.t('menu_manage_warp'),
+                icon: 'timeline',
+                click: StudioDialogs.guard(() => AdaptiveDialogs.manageWarp(root[Participants.slotKey].role))
+            },
+            {
+                name: Locale.t('menu_manage_ik'),
+                icon: 'precision_manufacturing',
+                click: StudioDialogs.guard(() => AdaptiveDialogs.manageIk(root[Participants.slotKey].role))
             },
             '_'
         ];
@@ -3576,7 +4952,17 @@ const StudioPanel = (() => {
                     insertEvent: StudioDialogs.guard(() => StudioDialogs.insertEventDialog()),
                     showTracks: StudioDialogs.guard(() => InteractionCodec.showActiveTracks()),
                     importScene: StudioDialogs.guard(() => StudioDialogs.importSceneFile()),
-                    exportScene: StudioDialogs.guard(() => StudioDialogs.exportDialog())
+                    exportScene: StudioDialogs.guard(() => StudioDialogs.exportDialog()),
+                    editBlend: StudioDialogs.guard(() => AdaptiveDialogs.editBlend()),
+                    manageAnchors: StudioDialogs.guard(() => AdaptiveDialogs.manageAnchors()),
+                    manageWarp() {
+                        StudioDialogs.guard(() => AdaptiveDialogs.manageWarp(this.selectedRole))();
+                    },
+                    manageIk() {
+                        StudioDialogs.guard(() => AdaptiveDialogs.manageIk(this.selectedRole))();
+                    },
+                    manageBranches: StudioDialogs.guard(() => AdaptiveDialogs.manageBranches()),
+                    presetGrab: StudioDialogs.guard(() => AdaptiveDialogs.universalGrabPreset())
                 },
                 template: `
                     <div class="animcue-panel">
@@ -3640,6 +5026,8 @@ const StudioPanel = (() => {
                                     <div class="animcue-name-line">
                                         <span class="animcue-name">{{ actor.role }}</span>
                                         <span v-if="actor.rigBadge" class="animcue-chip accent">{{ actor.rigBadge }}</span>
+                                        <span v-if="actor.warpCount" class="animcue-chip">W:{{ actor.warpCount }}</span>
+                                        <span v-if="actor.ikCount" class="animcue-chip">IK:{{ actor.ikCount }}</span>
                                     </div>
                                     <div class="animcue-sub">{{ actor.id }}</div>
                                 </div>
@@ -3678,6 +5066,66 @@ const StudioPanel = (() => {
                             <div v-else class="animcue-cam-add" @click="addCamera">
                                 <i class="material-icons">videocam</i><span>{{ t('panel_btn_add_camera') }}</span>
                             </div>
+
+                            <div class="animcue-group-label" style="margin-top:4px;">
+                                <span>{{ t('panel_adaptive_heading') }}</span>
+                                <span v-if="activeClipName" style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ activeClipName }}</span>
+                            </div>
+                            <div v-if="!adaptive" class="animcue-empty-box" style="padding:8px;">
+                                {{ t('panel_adaptive_no_clip') }}
+                            </div>
+                            <template v-else>
+                                <div class="animcue-card" @click="editBlend">
+                                    <div class="animcue-avatar"><i class="material-icons">gradient</i></div>
+                                    <div class="animcue-info">
+                                        <div class="animcue-name">{{ t('adaptive_blend') }}</div>
+                                        <div class="animcue-sub">{{ adaptive.hasBlend ? t('adaptive_blend_summary', {in: adaptive.blendIn, out: adaptive.blendOut, mode: adaptive.blendOutMode}) : t('adaptive_blend_off') }}</div>
+                                    </div>
+                                </div>
+                                <div class="animcue-card" @click="manageAnchors">
+                                    <div class="animcue-avatar"><i class="material-icons">my_location</i></div>
+                                    <div class="animcue-info">
+                                        <div class="animcue-name-line">
+                                            <span class="animcue-name">{{ t('adaptive_anchors') }}</span>
+                                            <span v-if="adaptive.anchorCount" class="animcue-chip accent">{{ adaptive.anchorCount }}</span>
+                                        </div>
+                                        <div class="animcue-sub">{{ adaptive.anchorCount ? adaptive.anchorIds.join(', ') : t('adaptive_anchors_empty') }}</div>
+                                    </div>
+                                </div>
+                                <div class="animcue-card" @click="manageWarp">
+                                    <div class="animcue-avatar"><i class="material-icons">timeline</i></div>
+                                    <div class="animcue-info">
+                                        <div class="animcue-name-line">
+                                            <span class="animcue-name">{{ t('adaptive_warp') }}</span>
+                                            <span v-if="adaptive.warpCount" class="animcue-chip accent">{{ adaptive.warpCount }}</span>
+                                        </div>
+                                        <div class="animcue-sub">{{ adaptive.warpCount ? (selectedRole || '—') : t('adaptive_warp_empty') }}</div>
+                                    </div>
+                                </div>
+                                <div class="animcue-card" @click="manageIk">
+                                    <div class="animcue-avatar"><i class="material-icons">precision_manufacturing</i></div>
+                                    <div class="animcue-info">
+                                        <div class="animcue-name-line">
+                                            <span class="animcue-name">{{ t('adaptive_ik') }}</span>
+                                            <span v-if="adaptive.ikCount" class="animcue-chip accent">{{ adaptive.ikCount }}</span>
+                                        </div>
+                                        <div class="animcue-sub">{{ adaptive.ikCount ? (selectedRole || '—') : t('adaptive_ik_empty') }}</div>
+                                    </div>
+                                </div>
+                                <div class="animcue-card" @click="manageBranches">
+                                    <div class="animcue-avatar"><i class="material-icons">call_split</i></div>
+                                    <div class="animcue-info">
+                                        <div class="animcue-name-line">
+                                            <span class="animcue-name">{{ t('adaptive_branches') }}</span>
+                                            <span v-if="adaptive.branchCount" class="animcue-chip accent">{{ adaptive.branchCount }}</span>
+                                        </div>
+                                        <div class="animcue-sub">{{ adaptive.branchCount ? adaptive.branchCount : t('adaptive_branches_empty') }}</div>
+                                    </div>
+                                </div>
+                                <div v-if="participants.length >= 2" class="animcue-cam-add" :title="t('adaptive_preset_grab_tip')" @click="presetGrab">
+                                    <i class="material-icons">auto_fix_high</i><span>{{ t('adaptive_preset_grab') }}</span>
+                                </div>
+                            </template>
                         </div>
 
                         <div class="animcue-footer" :title="palTooltip">
@@ -3694,7 +5142,7 @@ const StudioPanel = (() => {
             Blockbench.on(event, handler);
             eventCleanups.push(() => Blockbench.removeListener(event, handler));
         };
-        ['select_project', 'close_project', 'update_selection', 'finished_edit', 'select_mode', 'load_project'].forEach(hook);
+        ['select_project', 'close_project', 'update_selection', 'finished_edit', 'select_mode', 'load_project', 'select_animation'].forEach(hook);
         eventCleanups.push(PalBridge.onChange(() => refresh()));
 
         return {
@@ -3738,6 +5186,12 @@ const StudioMenus = (() => {
         const actImportActorAnim = addAction('animcue_import_actor_anim', 'menu_import_actor_anim', 'file_upload', ready, () => StudioDialogs.importActorAnimationFile());
         const actInsertEvent = addAction('animcue_insert_event', 'menu_add_event', 'flag', ready, () => StudioDialogs.insertEventDialog());
         const actShowTracks = addAction('animcue_show_tracks', 'menu_show_tracks', 'view_timeline', () => ready() && Boolean(Animation.selected), () => InteractionCodec.showActiveTracks());
+        const actEditBlend = addAction('animcue_edit_blend', 'menu_edit_blend', 'gradient', ready, () => AdaptiveDialogs.editBlend());
+        const actManageAnchors = addAction('animcue_manage_anchors', 'menu_manage_anchors', 'my_location', ready, () => AdaptiveDialogs.manageAnchors());
+        const actManageWarp = addAction('animcue_manage_warp', 'menu_manage_warp', 'timeline', ready, () => AdaptiveDialogs.manageWarp());
+        const actManageIk = addAction('animcue_manage_ik', 'menu_manage_ik', 'precision_manufacturing', ready, () => AdaptiveDialogs.manageIk());
+        const actManageBranches = addAction('animcue_manage_branches', 'menu_manage_branches', 'call_split', ready, () => AdaptiveDialogs.manageBranches());
+        const actPresetGrab = addAction('animcue_preset_grab', 'menu_preset_grab', 'auto_fix_high', () => ready() && Participants.roots().length >= 2, () => AdaptiveDialogs.universalGrabPreset());
         const actImportScene = addAction('animcue_import_scene', 'menu_import_scene', 'file_upload', ready, () => StudioDialogs.importSceneFile());
         const actExportDialog = addAction('animcue_export_dialog', 'menu_export_scene', 'movie', ready, () => StudioDialogs.exportDialog());
         const actExportSelected = addAction('animcue_export_selected', 'menu_export_selected', 'movie', ready, () => StudioDialogs.exportDialog('selected'));
@@ -3771,6 +5225,12 @@ const StudioMenus = (() => {
                 '_',
                 actInsertEvent,
                 actShowTracks,
+                {
+                    id: 'animcue_adaptive_submenu',
+                    name: Locale.t('menu_adaptive_root'),
+                    icon: 'auto_fix_high',
+                    children: [actEditBlend, actManageAnchors, actManageWarp, actManageIk, actManageBranches, '_', actPresetGrab]
+                },
                 '_',
                 actImportScene,
                 actExportSelected,
@@ -3868,7 +5328,7 @@ Plugin.register('animcue_studio', {
     description: 'Animate multiple models and a scene camera on one Blockbench timeline, with PAL / MoreRotation bend support.',
     icon: 'icon.png',
     tags: ['Minecraft: Java Edition', 'Animation', 'Tools'],
-    version: '0.3.0',
+    version: '0.4.0',
     min_version: '5.0.0',
     variant: 'both',
     await_loading: true,
@@ -3879,6 +5339,7 @@ Plugin.register('animcue_studio', {
     onload() {
         Locale.register();
         cleanup.push(...Participants.register());
+        cleanup.push(AdaptiveConfig.register());
         cleanup.push(SceneCameraRig.register());
         cleanup.push(PalBridge.register());
         cleanup.push(SceneProject.register());

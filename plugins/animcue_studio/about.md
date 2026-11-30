@@ -9,6 +9,7 @@
   - **Vanilla Entity** templates with vanilla skins loaded automatically.
 - **PAL / MoreRotation Bend Support**: Detects standard PAL and DragonCore rigs, exports strict 3-axis `[x, y, z]` `bend` vectors, and supports importing PAL, Emotecraft (`.emote`), DragonCore, or Bedrock animations onto individual actors. Basic `*_bend` export also works standalone.
 - **Scene Camera & Event Markers**: Add a non-exported scene camera (`interactive_animation:interactions.<anim>.camera`), preview through it at any frame (`Look Through Camera`), and insert `timeline` event markers.
+- **Adaptive Scene Authoring (AnimCue 0.2.0+)**: Configure per-clip scene `blend` transitions, dynamic target `anchors`, `motion_warping` rules, multi-solver `ik` constraints (`TWO_BONE`, `VIRTUAL_BEND_TWO_BONE`, `FABRIK`, `AIM`), conditional `branches`, and a one-click Universal Grab preset.
 - **Round-Trip Import & Export**: Export selected or all animations to `.animation.json`, and import existing AnimCue `.animation.json` files back into the scene.
 - **Desktop & Web, Multi-Language**: Works on Blockbench Desktop and Web (`5.0.0+`), with automatic English / Simplified Chinese / Traditional Chinese UI.
 
