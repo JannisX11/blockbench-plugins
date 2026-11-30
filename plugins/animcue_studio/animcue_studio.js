@@ -274,7 +274,34 @@ const Locale = (() => {
             err_branch_needs_marker: 'Marker branch "{id}" requires a marker name.',
             err_invalid_window: 'Invalid time window in "{id}".',
             err_weight_curve_format: 'Weight curve must be a number or "time:value, ..." pairs.',
-            err_preset_distinct_roles: 'Select two different actor roles.'
+            err_preset_distinct_roles: 'Select two different actor roles.',
+            adaptive_fsm: 'State Machine & QTE',
+            adaptive_fsm_summary: '{count} states configured',
+            adaptive_fsm_empty: 'No state machine (single clip)',
+            adaptive_matcher: 'Dynamic Scene Matcher',
+            adaptive_matcher_on: 'Match rules active',
+            adaptive_matcher_off: 'Manual SceneId trigger',
+            adaptive_sockets: '6DoF Sockets',
+            adaptive_sockets_empty: 'No custom sockets',
+            btn_toggle_gizmos: 'Gizmos',
+            btn_live_ik: 'Live IK',
+            btn_dummy_scale: 'Dummy Size',
+            btn_quick_sync: 'Quick Sync',
+            dialog_fsm_title: 'Scene State Machine Graph & QTE Editor',
+            btn_fsm_qte_template: 'Insert Grab + Struggle QTE Template',
+            dialog_matcher_title: 'Dynamic Scene Matching Rules',
+            field_match_enabled: 'Enable Dynamic Matching Metadata',
+            field_match_sector: 'Relative Sector',
+            field_match_min_dist: 'Min Distance (blocks)',
+            field_match_max_dist: 'Max Distance (blocks)',
+            field_match_min_height: 'Min Target Height',
+            field_match_max_height: 'Max Target Height',
+            field_match_req_env: 'Required Environment Tags (comma-separated)',
+            dialog_sockets_title: '6DoF Named Sockets',
+            field_sockets_json: 'Sockets JSON Array',
+            dialog_quick_sync_title: 'Quick Sync Export to Game Assets',
+            field_quick_sync_path: 'Target .animation.json Path',
+            msg_quick_synced: 'Synced animation JSON to {path}.'
         },
         zh: {
             plugin_title: 'AnimCue 合拍',
@@ -545,7 +572,34 @@ const Locale = (() => {
             err_branch_needs_marker: '标记触发分支「{id}」需要填写标记名。',
             err_invalid_window: '「{id}」的时间窗口无效。',
             err_weight_curve_format: '权重曲线格式须为单个数字或「时间:权重, ...」。',
-            err_preset_distinct_roles: '请选择两个不同的角色。'
+            err_preset_distinct_roles: '请选择两个不同的角色。',
+            adaptive_fsm: '状态机与 QTE',
+            adaptive_fsm_summary: '已配置 {count} 个状态节点',
+            adaptive_fsm_empty: '未配置状态机（单段播放）',
+            adaptive_matcher: '动态场景匹配',
+            adaptive_matcher_on: '已启用自动匹配条件',
+            adaptive_matcher_off: '手动指定 SceneId 触发',
+            adaptive_sockets: '6DoF 挂点 (Sockets)',
+            adaptive_sockets_empty: '暂无自定义挂点',
+            btn_toggle_gizmos: '3D 标记',
+            btn_live_ik: '实时 IK',
+            btn_dummy_scale: '假人体型',
+            btn_quick_sync: '快捷同步',
+            dialog_fsm_title: '场景状态机节点图与 QTE 编辑器',
+            btn_fsm_qte_template: '插入抓取 + 挣扎 QTE 模板',
+            dialog_matcher_title: '动态场景匹配条件',
+            field_match_enabled: '启用动态场景匹配元数据',
+            field_match_sector: '相对方位扇区',
+            field_match_min_dist: '最小水平距离（格）',
+            field_match_max_dist: '最大水平距离（格）',
+            field_match_min_height: '目标最小身高（格）',
+            field_match_max_height: '目标最大身高（格）',
+            field_match_req_env: '必需环境标签（逗号分隔）',
+            dialog_sockets_title: '6DoF 命名挂点 (Sockets)',
+            field_sockets_json: '挂点列表 JSON 数组',
+            dialog_quick_sync_title: '快捷同步导出到游戏资源目录',
+            field_quick_sync_path: '目标 .animation.json 完整路径',
+            msg_quick_synced: '已同步导出至 {path}。'
         }
     };
 
@@ -1646,7 +1700,12 @@ const AdaptiveConfig = (() => {
     ];
     const WARP_MODES = ['hybrid_approach', 'skew_additive', 'scale_root_motion'];
     const WARP_AXES = ['xyz', 'xz', 'y'];
-    const COLLISION_POLICIES = ['slide', 'ignore', 'abort_blocked'];
+    const COLLISION_POLICIES = ['slide', 'detour', 'ignore', 'abort_blocked'];
+    const MATCH_SECTORS = ['any', 'front', 'back', 'left', 'right'];
+    const ENV_TAGS = ['on_ground', 'in_air', 'in_water', 'wall_behind_target', 'wall_ahead', 'ledge_ahead', 'clear_ceiling', 'no_hazard'];
+    const FSM_PLAYBACK_MODES = ['once', 'looping'];
+    const FSM_QTE_MODES = ['single_press', 'hold_duration', 'mash_count'];
+    const FSM_TRIGGERS = ['on_marker', 'on_window', 'on_end', 'on_timeout', 'on_condition', 'on_qte_success', 'on_qte_fail'];
     const BLEND_CURVES = ['smoothstep', 'linear', 'cubic_in_out', 'ease_out_quad'];
     const BLEND_OUT_MODES = ['post_release', 'tail_fade'];
     const IK_TYPES = ['two_bone', 'aim', 'fabrik'];
@@ -1659,6 +1718,23 @@ const AdaptiveConfig = (() => {
         return new Property(Animation, 'object', PROP_KEY);
     }
 
+    function emptyMatch() {
+        return {
+            target_entities: [],
+            distance: [0, 4.0],
+            elevation_delta: [-1.5, 1.5],
+            target_height: [0.4, 3.5],
+            target_width: [0.2, 3.0],
+            scale_ratio: [0.3, 3.0],
+            sector: 'any',
+            require_environment: [],
+            forbid_environment: [],
+            min_ceiling_clearance: 0,
+            priority: 0,
+            weight: 1.0
+        };
+    }
+
     function emptyConfig() {
         return {
             blend: {
@@ -1667,6 +1743,10 @@ const AdaptiveConfig = (() => {
             },
             anchors: [],
             branches: [],
+            sockets: [],
+            props: [],
+            match: null,
+            state_machine: null,
             roleWarp: {},
             roleIk: {}
         };
@@ -1702,6 +1782,18 @@ const AdaptiveConfig = (() => {
         if (Array.isArray(raw.branches)) {
             base.branches = raw.branches.filter(Boolean).map(normalizeBranch).filter(Boolean);
         }
+        if (Array.isArray(raw.sockets)) {
+            base.sockets = raw.sockets.filter(Boolean).map(normalizeSocket).filter(Boolean);
+        }
+        if (Array.isArray(raw.props)) {
+            base.props = raw.props.filter(Boolean).map(normalizeProp).filter(Boolean);
+        }
+        if (raw.match && typeof raw.match === 'object') {
+            base.match = normalizeMatch(raw.match);
+        }
+        if (raw.state_machine && typeof raw.state_machine === 'object') {
+            base.state_machine = normalizeStateMachine(raw.state_machine);
+        }
         if (raw.roleWarp && typeof raw.roleWarp === 'object') {
             for (const [role, list] of Object.entries(raw.roleWarp)) {
                 if (!role || !Array.isArray(list)) continue;
@@ -1724,6 +1816,7 @@ const AdaptiveConfig = (() => {
         if (!id) return null;
         const role = String(raw.role ?? '').trim();
         const bone = String(raw.bone ?? '').trim();
+        const socket = String(raw.socket ?? '').trim();
         const semantic = raw.semantic ? enumVal(raw.semantic, SEMANTIC_POINTS, '') : '';
         const fallback = raw.fallback ? enumVal(raw.fallback, SEMANTIC_POINTS, semantic || 'chest') : (semantic || 'chest');
         const offset = vec3OrZero(raw.offset);
@@ -1734,6 +1827,7 @@ const AdaptiveConfig = (() => {
             id,
             role,
             bone,
+            socket,
             offset,
             semantic,
             fallback,
@@ -1743,6 +1837,101 @@ const AdaptiveConfig = (() => {
             position,
             yaw
         };
+    }
+
+    function normalizeSocket(raw) {
+        const id = String(raw?.id ?? '').trim();
+        const role = String(raw?.role ?? '').trim();
+        if (!id || !role) return null;
+        return {
+            id,
+            role,
+            bone: String(raw.bone ?? '').trim(),
+            offset: vec3OrZero(raw.offset),
+            rotation: vec3OrZero(raw.rotation)
+        };
+    }
+
+    function normalizeProp(raw) {
+        const id = String(raw?.id ?? '').trim();
+        const asset = String(raw?.asset ?? '').trim();
+        const attach_role = String(raw?.attach_role ?? '').trim();
+        if (!id || !asset || !attach_role) return null;
+        return {
+            id,
+            type: enumVal(raw.type, ['item', 'block'], 'item'),
+            asset,
+            attach_role,
+            attach_socket: String(raw.attach_socket ?? 'right_hand').trim() || 'right_hand',
+            offset: vec3OrZero(raw.offset),
+            rotation: vec3OrZero(raw.rotation),
+            scale: Array.isArray(raw.scale) && raw.scale.length === 3 ? raw.scale.map(n => positiveNumber(n, 1)) : [1, 1, 1]
+        };
+    }
+
+    function normalizeMatch(raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        const normRange = r => Array.isArray(r) && r.length === 2 && Number.isFinite(Number(r[0])) && Number.isFinite(Number(r[1]))
+            ? [Number(r[0]), Number(r[1])] : null;
+        const normTags = arr => Array.isArray(arr) ? arr.map(s => enumVal(s, ENV_TAGS, '')).filter(Boolean) : [];
+        return {
+            target_entities: Array.isArray(raw.target_entities) ? raw.target_entities.map(s => String(s).trim()).filter(Boolean) : [],
+            distance: normRange(raw.distance),
+            elevation_delta: normRange(raw.elevation_delta),
+            target_height: normRange(raw.target_height),
+            target_width: normRange(raw.target_width),
+            scale_ratio: normRange(raw.scale_ratio),
+            sector: enumVal(raw.sector, MATCH_SECTORS, 'any'),
+            require_environment: normTags(raw.require_environment),
+            forbid_environment: normTags(raw.forbid_environment),
+            min_ceiling_clearance: nonNegNumber(raw.min_ceiling_clearance, 0),
+            priority: Number.isFinite(Number(raw.priority)) ? Math.round(Number(raw.priority)) : 0,
+            weight: positiveNumber(raw.weight, 1.0)
+        };
+    }
+
+    function normalizeStateMachine(raw) {
+        if (!raw || typeof raw !== 'object' || !raw.states || typeof raw.states !== 'object') return null;
+        const states = {};
+        for (const [name, st] of Object.entries(raw.states)) {
+            if (!name || !st || typeof st !== 'object') continue;
+            const qtes = Array.isArray(st.qte_windows) ? st.qte_windows.filter(Boolean).map(q => ({
+                id: String(q.id || '').trim() || 'qte',
+                input_key: String(q.input_key || '').trim() || 'struggle',
+                mode: enumVal(q.mode, FSM_QTE_MODES, 'single_press'),
+                start: nonNegNumber(q.start, 0),
+                end: Math.max(nonNegNumber(q.start, 0) + 0.05, nonNegNumber(q.end, 0.5)),
+                target_value: positiveNumber(q.target_value, 1),
+                success_state: String(q.success_state || '').trim(),
+                fail_state: String(q.fail_state || '').trim(),
+                crossfade_seconds: nonNegNumber(q.crossfade_seconds, 0.15),
+                curve: enumVal(q.curve, BLEND_CURVES, 'smoothstep')
+            })) : [];
+            const transitions = Array.isArray(st.transitions) ? st.transitions.filter(Boolean).map(tr => ({
+                trigger: enumVal(tr.trigger, FSM_TRIGGERS, 'on_end'),
+                marker: String(tr.marker || '').trim(),
+                start: nonNegNumber(tr.start, 0),
+                end: nonNegNumber(tr.end, 0),
+                condition: String(tr.condition || '').trim(),
+                target_state: String(tr.target_state || '').trim(),
+                crossfade_seconds: nonNegNumber(tr.crossfade_seconds, 0.15),
+                curve: enumVal(tr.curve, BLEND_CURVES, 'smoothstep'),
+                push_stack: Boolean(tr.push_stack),
+                pop_stack: Boolean(tr.pop_stack)
+            })) : [];
+            states[name] = {
+                scene: String(st.scene || '').trim(),
+                playback_mode: enumVal(st.playback_mode, FSM_PLAYBACK_MODES, 'once'),
+                max_loops: Math.max(0, Math.round(Number(st.max_loops) || 0)),
+                max_duration: nonNegNumber(st.max_duration, 0),
+                qte_windows: qtes,
+                transitions
+            };
+        }
+        const names = Object.keys(states);
+        if (!names.length) return null;
+        const initial_state = states[raw.initial_state] ? raw.initial_state : names[0];
+        return {initial_state, states};
     }
 
     function normalizeWarp(raw) {
@@ -1765,7 +1954,15 @@ const AdaptiveConfig = (() => {
             min_scale: positiveNumber(raw.min_scale, 0.35),
             max_scale: positiveNumber(raw.max_scale, 2.5),
             collision: enumVal(raw.collision, COLLISION_POLICIES, 'slide'),
-            easing: enumVal(raw.easing, BLEND_CURVES, 'smoothstep')
+            easing: enumVal(raw.easing, BLEND_CURVES, 'smoothstep'),
+            align_to_slope: Boolean(raw.align_to_slope),
+            sync_points: Array.isArray(raw.sync_points) ? raw.sync_points.filter(Boolean).map(sp => ({
+                time: nonNegNumber(sp.time, start),
+                target: String(sp.target ?? '').trim(),
+                offset: vec3OrZero(sp.offset),
+                align_yaw: sp.align_yaw !== false,
+                align_to_slope: Boolean(sp.align_to_slope)
+            })).filter(sp => sp.target) : []
         };
     }
 
@@ -1986,6 +2183,7 @@ const AdaptiveConfig = (() => {
                 const obj = {};
                 if (a.role) obj.role = a.role;
                 if (a.bone) obj.bone = a.bone;
+                if (a.socket) obj.socket = a.socket;
                 if (a.offset.some(v => Math.abs(v) > 1e-6)) obj.offset = a.offset.map(round6);
                 if (a.semantic) obj.semantic = a.semantic;
                 if (a.fallback && (!a.semantic || a.fallback !== a.semantic)) obj.fallback = a.fallback;
@@ -2029,6 +2227,16 @@ const AdaptiveConfig = (() => {
                 if (Math.abs(w.max_scale - 2.5) > 1e-6) obj.max_scale = round6(w.max_scale);
                 if (w.collision !== 'slide') obj.collision = w.collision;
                 if (w.easing !== 'smoothstep') obj.easing = w.easing;
+                if (w.align_to_slope) obj.align_to_slope = true;
+                if (Array.isArray(w.sync_points) && w.sync_points.length) {
+                    obj.sync_points = w.sync_points.map(sp => ({
+                        time: round6(sp.time),
+                        target: sp.target,
+                        ...(sp.offset && sp.offset.some(v => Math.abs(v) > 1e-6) ? {offset: sp.offset.map(round6)} : {}),
+                        ...(sp.align_yaw === false ? {align_yaw: false} : {}),
+                        ...(sp.align_to_slope ? {align_to_slope: true} : {})
+                    }));
+                }
                 outList.push(obj);
                 warpCount += 1;
             }
@@ -2112,10 +2320,58 @@ const AdaptiveConfig = (() => {
             }
         }
 
+        // 6. Sockets, Props, Match, StateMachine (0.3.0)
+        let socketsOut = null;
+        if (cfg.sockets && cfg.sockets.length) {
+            socketsOut = {};
+            for (const s of cfg.sockets) {
+                const obj = {role: s.role};
+                if (s.bone) obj.bone = s.bone;
+                if (s.offset.some(v => Math.abs(v) > 1e-6)) obj.offset = s.offset.map(round6);
+                if (s.rotation.some(v => Math.abs(v) > 1e-6)) obj.rotation = s.rotation.map(round6);
+                socketsOut[s.id] = obj;
+            }
+        }
+        let propsOut = null;
+        if (cfg.props && cfg.props.length) {
+            propsOut = cfg.props.map(p => ({
+                id: p.id,
+                type: p.type,
+                asset: p.asset,
+                attach_role: p.attach_role,
+                attach_socket: p.attach_socket,
+                ...(p.offset.some(v => Math.abs(v) > 1e-6) ? {offset: p.offset.map(round6)} : {}),
+                ...(p.rotation.some(v => Math.abs(v) > 1e-6) ? {rotation: p.rotation.map(round6)} : {}),
+                ...(p.scale.some(v => Math.abs(v - 1) > 1e-6) ? {scale: p.scale.map(round6)} : {})
+            }));
+        }
+        let matchOut = null;
+        if (cfg.match) {
+            matchOut = {};
+            if (cfg.match.target_entities.length) matchOut.target_entities = cfg.match.target_entities.slice();
+            if (cfg.match.distance) matchOut.distance = cfg.match.distance.map(round6);
+            if (cfg.match.elevation_delta) matchOut.elevation_delta = cfg.match.elevation_delta.map(round6);
+            if (cfg.match.target_height) matchOut.target_height = cfg.match.target_height.map(round6);
+            if (cfg.match.target_width) matchOut.target_width = cfg.match.target_width.map(round6);
+            if (cfg.match.scale_ratio) matchOut.scale_ratio = cfg.match.scale_ratio.map(round6);
+            if (cfg.match.sector && cfg.match.sector !== 'any') matchOut.sector = cfg.match.sector;
+            if (cfg.match.require_environment.length) matchOut.require_environment = cfg.match.require_environment.slice();
+            if (cfg.match.forbid_environment.length) matchOut.forbid_environment = cfg.match.forbid_environment.slice();
+            if (cfg.match.min_ceiling_clearance > 1e-6) matchOut.min_ceiling_clearance = round6(cfg.match.min_ceiling_clearance);
+            if (cfg.match.priority !== 0) matchOut.priority = cfg.match.priority;
+            if (Math.abs(cfg.match.weight - 1.0) > 1e-6) matchOut.weight = round6(cfg.match.weight);
+            if (!Object.keys(matchOut).length) matchOut = null;
+        }
+        let stateMachineOut = cfg.state_machine ? JSON.parse(JSON.stringify(cfg.state_machine)) : null;
+
         return {
             blend: blendOut,
             anchors: anchorsOut,
             branches: branchesOut,
+            sockets: socketsOut,
+            props: propsOut,
+            match: matchOut,
+            state_machine: stateMachineOut,
             warpByRole,
             ikByRole,
             maxTime,
@@ -2124,7 +2380,11 @@ const AdaptiveConfig = (() => {
                 anchorCount: anchorsOut ? Object.keys(anchorsOut).length : 0,
                 warpCount,
                 ikCount,
-                branchCount: branchesOut ? branchesOut.length : 0
+                branchCount: branchesOut ? branchesOut.length : 0,
+                socketCount: socketsOut ? Object.keys(socketsOut).length : 0,
+                propCount: propsOut ? propsOut.length : 0,
+                hasMatch: Boolean(matchOut),
+                stateCount: stateMachineOut ? Object.keys(stateMachineOut.states || {}).length : 0
             }
         };
     }
@@ -2152,6 +2412,26 @@ const AdaptiveConfig = (() => {
                 const b = normalizeBranch(raw);
                 if (b) { cfg.branches.push(b); any = true; }
             }
+        }
+        if (ext.sockets && typeof ext.sockets === 'object' && !Array.isArray(ext.sockets)) {
+            for (const [id, raw] of Object.entries(ext.sockets)) {
+                const s = normalizeSocket({...raw, id});
+                if (s) { cfg.sockets.push(s); any = true; }
+            }
+        }
+        if (Array.isArray(ext.props)) {
+            for (const raw of ext.props) {
+                const p = normalizeProp(raw);
+                if (p) { cfg.props.push(p); any = true; }
+            }
+        }
+        if (ext.match && typeof ext.match === 'object') {
+            cfg.match = normalizeMatch(ext.match);
+            if (cfg.match) any = true;
+        }
+        if (ext.state_machine && typeof ext.state_machine === 'object') {
+            cfg.state_machine = normalizeStateMachine(ext.state_machine);
+            if (cfg.state_machine) any = true;
         }
         for (const p of ext.participants ?? []) {
             if (!p?.role) continue;
@@ -2254,6 +2534,10 @@ const AdaptiveConfig = (() => {
             warpCount,
             ikCount,
             branchCount: cfg.branches.length,
+            socketCount: (cfg.sockets || []).length,
+            propCount: (cfg.props || []).length,
+            hasMatch: Boolean(cfg.match),
+            stateCount: cfg.state_machine ? Object.keys(cfg.state_machine.states || {}).length : 0,
             roleWarpCounts: Object.fromEntries(Object.entries(cfg.roleWarp).map(([k, v]) => [k, v.length])),
             roleIkCounts: Object.fromEntries(Object.entries(cfg.roleIk).map(([k, v]) => [k, v.length]))
         };
@@ -2309,9 +2593,15 @@ const AdaptiveConfig = (() => {
         get,
         save,
         update,
+        normalizeConfig,
         renameRole,
         removeRole,
         normalizeAnchor,
+        normalizeSocket,
+        normalizeProp,
+        normalizeMatch,
+        normalizeStateMachine,
+        emptyMatch,
         normalizeWarp,
         normalizeIk,
         normalizeBranch,
@@ -2322,6 +2612,357 @@ const AdaptiveConfig = (() => {
         applyUniversalGrabPreset,
         summary
     };
+})();
+
+const IkPreview = (() => {
+    const EPSILON = 1e-6;
+    const SEGMENT_LENGTH_BLOCKS = 6.0 / 16.0;
+    const DUMMY_PRESETS = {
+        player: {id: 'player', scale: 1.0, height: 1.8, width: 0.6},
+        baby_zombie: {id: 'baby_zombie', scale: 0.5, height: 0.975, width: 0.3},
+        iron_golem: {id: 'iron_golem', scale: 1.5, height: 2.7, width: 1.4},
+        enderman: {id: 'enderman', scale: 1.6, height: 2.9, width: 0.6}
+    };
+
+    let previewEnabled = false;
+    let dummyPreset = 'player';
+
+    function clamp(v, min, max) {
+        return Math.max(min, Math.min(max, v));
+    }
+
+    function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+    function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+    function scaleVec(v, s) { return [v[0] * s, v[1] * s, v[2] * s]; }
+    function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    function len(v) { return Math.hypot(v[0], v[1], v[2]); }
+    function cross(a, b) {
+        return [
+            a[1] * b[2] - a[2] * b[1],
+            a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0]
+        ];
+    }
+
+    function safeNormalize(v, fallback) {
+        const l = len(v);
+        return l < EPSILON ? fallback.slice() : scaleVec(v, 1.0 / l);
+    }
+
+    function softClampDistance(distance, maxLength, softZoneRatio, maxReachRatio) {
+        if (maxLength <= EPSILON) return 0;
+        const maxReach = maxLength * Math.min(0.9995, maxReachRatio);
+        const softStart = maxLength * Math.min(softZoneRatio, maxReachRatio - 0.005);
+        if (distance <= softStart) return distance;
+        const da = maxReach - softStart;
+        if (da <= EPSILON) return Math.min(distance, maxReach);
+        return softStart + da * (1.0 - Math.exp(-(distance - softStart) / da));
+    }
+
+    function perpendicularUnit(pole, unitAxis, fallback) {
+        const proj = sub(pole, scaleVec(unitAxis, dot(pole, unitAxis)));
+        if (len(proj) > EPSILON) return safeNormalize(proj, fallback);
+        const alt = Math.abs(unitAxis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+        const c = cross(unitAxis, alt);
+        return len(c) > EPSILON ? safeNormalize(c, fallback) : fallback.slice();
+    }
+
+    /** Exact JS mirror of Java TwoBoneIkSolver.solve for 1:1 viewport preview parity. */
+    function solveTwoBone(rootPos, upperLen, lowerLen, targetPos, poleHint,
+                          softZoneRatio = 0.92, maxReachRatio = 0.998,
+                          minBendDeg = 0.0, maxBendDeg = 155.0) {
+        const l1 = Math.max(EPSILON, upperLen);
+        const l2 = Math.max(EPSILON, lowerLen);
+        const maxLen = l1 + l2;
+        const minLen = Math.abs(l1 - l2) + 1e-4;
+
+        const toTarget = sub(targetPos, rootPos);
+        const rawDist = len(toTarget);
+        const dirToTarget = safeNormalize(toTarget, [0, -1, 0]);
+        let clampedDist = softClampDistance(rawDist, maxLen, softZoneRatio, maxReachRatio);
+        clampedDist = Math.max(minLen, clampedDist);
+
+        const minBendRad = clamp(minBendDeg, 0, 179) * Math.PI / 180;
+        const maxBendRad = clamp(maxBendDeg, minBendDeg, 179) * Math.PI / 180;
+        const maxDistByMinBend = Math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * Math.cos(minBendRad));
+        const minDistByMaxBend = Math.sqrt(Math.max(1e-8, l1 * l1 + l2 * l2 + 2 * l1 * l2 * Math.cos(maxBendRad)));
+        const dist = clamp(clampedDist, Math.max(minLen, minDistByMaxBend), Math.min(maxLen * maxReachRatio, maxDistByMinBend));
+
+        const cosAlpha = clamp((l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist), -1, 1);
+        const sinAlpha = Math.sqrt(Math.max(0, 1 - cosAlpha * cosAlpha));
+        const poleAxis = perpendicularUnit(poleHint || [0, -0.35, -1], dirToTarget, [0, 0, -1]);
+        const upperDir = safeNormalize(add(scaleVec(dirToTarget, cosAlpha), scaleVec(poleAxis, sinAlpha)), dirToTarget);
+        const midPos = add(rootPos, scaleVec(upperDir, l1));
+        const endPos = add(rootPos, scaleVec(dirToTarget, dist));
+        const lowerDir = safeNormalize(sub(endPos, midPos), upperDir);
+        const elbowBendRad = Math.acos(clamp(dot(upperDir, lowerDir), -1, 1));
+        return {rootPos, midPos, endPos, upperDir, lowerDir, elbowBendRad, effectiveDistance: dist};
+    }
+
+    /** Exact JS mirror of Java FabrikSolver.solve. */
+    function solveFabrik(initialJoints, targetPos, poleHint, maxIterations = 8,
+                         softZoneRatio = 0.95, maxReachRatio = 0.998) {
+        const n = initialJoints.length;
+        const lengths = [];
+        let totalLength = 0;
+        for (let i = 0; i < n - 1; i++) {
+            const seg = Math.max(EPSILON, len(sub(initialJoints[i + 1], initialJoints[i])));
+            lengths.push(seg);
+            totalLength += seg;
+        }
+        const root = initialJoints[0].slice();
+        const toTarget = sub(targetPos, root);
+        const rawDist = len(toTarget);
+        const dirToTarget = safeNormalize(toTarget, [0, 0, 1]);
+        const effectiveDist = softClampDistance(rawDist, totalLength, softZoneRatio, maxReachRatio);
+        const effectiveTarget = add(root, scaleVec(dirToTarget, effectiveDist));
+        const joints = initialJoints.map(j => j.slice());
+
+        if (rawDist >= totalLength * maxReachRatio) {
+            joints[0] = root;
+            for (let i = 0; i < n - 1; i++) joints[i + 1] = add(joints[i], scaleVec(dirToTarget, lengths[i]));
+            return {jointPositions: joints, iterationsUsed: 1, residualError: len(sub(joints[n - 1], targetPos))};
+        }
+        if (poleHint && len(poleHint) > 1e-3) {
+            const pole = perpendicularUnit(poleHint, dirToTarget, [0, 1, 0]);
+            for (let i = 1; i < n - 1; i++) {
+                const frac = Math.sin(Math.PI * i / (n - 1));
+                joints[i] = add(joints[i], scaleVec(pole, 0.05 * totalLength * frac));
+            }
+        }
+        let iters = 0;
+        const cap = Math.max(1, Math.min(32, maxIterations));
+        let error = len(sub(joints[n - 1], effectiveTarget));
+        while (iters < cap && error > 1e-4) {
+            iters++;
+            joints[n - 1] = effectiveTarget.slice();
+            for (let i = n - 2; i >= 0; i--) {
+                const d = safeNormalize(sub(joints[i], joints[i + 1]), scaleVec(dirToTarget, -1));
+                joints[i] = add(joints[i + 1], scaleVec(d, lengths[i]));
+            }
+            joints[0] = root.slice();
+            for (let i = 0; i < n - 1; i++) {
+                const d = safeNormalize(sub(joints[i + 1], joints[i]), dirToTarget);
+                joints[i + 1] = add(joints[i], scaleVec(d, lengths[i]));
+            }
+            error = len(sub(joints[n - 1], effectiveTarget));
+        }
+        return {jointPositions: joints, iterationsUsed: iters, residualError: len(sub(joints[n - 1], targetPos))};
+    }
+
+    /** Exact JS mirror of Java AimIkSolver.solve. */
+    function solveAim(chain, rawWeights, originLocal, targetLocal, maxYawDeg = 75, maxPitchDeg = 60) {
+        if (!Array.isArray(chain) || !chain.length) return [];
+        const delta = sub(targetLocal, originLocal);
+        const horiz = Math.hypot(delta[0], delta[2]);
+        if (horiz < EPSILON && Math.abs(delta[1]) < EPSILON) return [];
+        const pitch = clamp(Math.atan2(-delta[1], Math.max(EPSILON, horiz)) * 180 / Math.PI, -Math.abs(maxPitchDeg), Math.abs(maxPitchDeg));
+        const yaw = clamp(Math.atan2(-delta[0], delta[2]) * 180 / Math.PI, -Math.abs(maxYawDeg), Math.abs(maxYawDeg));
+        const weights = chain.map((_, i) => (Array.isArray(rawWeights) && rawWeights.length === chain.length ? Math.max(0, Number(rawWeights[i]) || 0) : 1 / chain.length));
+        const sum = weights.reduce((a, b) => a + b, 0);
+        const norm = sum > 1 ? weights.map(w => w / sum) : (sum <= EPSILON ? weights.map(() => 1 / chain.length) : weights);
+        return chain.map((bone, i) => ({bone, rotationDeltaDeg: [pitch * norm[i], yaw * norm[i], 0]}));
+    }
+
+    function applyDummyScaleToRole(roleName, presetId) {
+        const preset = DUMMY_PRESETS[presetId] || DUMMY_PRESETS.player;
+        dummyPreset = preset.id;
+        if (typeof Participants === 'undefined') return preset;
+        const root = Participants.list().find(g => g[Participants.roleKey] === roleName);
+        if (root && root.mesh) {
+            root.mesh.scale.set(preset.scale, preset.scale, preset.scale);
+            if (typeof Canvas !== 'undefined' && Canvas.updateView) Canvas.updateView({});
+        }
+        return preset;
+    }
+
+    function setEnabled(enabled) {
+        previewEnabled = Boolean(enabled);
+        if (typeof AdaptiveGizmos !== 'undefined' && AdaptiveGizmos.refresh) {
+            AdaptiveGizmos.refresh();
+        }
+        return previewEnabled;
+    }
+
+    function isEnabled() { return previewEnabled; }
+    function currentDummyPreset() { return dummyPreset; }
+
+    return {
+        SEGMENT_LENGTH_BLOCKS,
+        DUMMY_PRESETS,
+        solveTwoBone,
+        solveFabrik,
+        solveAim,
+        applyDummyScaleToRole,
+        setEnabled,
+        isEnabled,
+        currentDummyPreset
+    };
+})();
+
+const AdaptiveGizmos = (() => {
+    const GROUP_NAME = 'animcue_adaptive_gizmos';
+    let rootGroup = null;
+    let visible = true;
+    const cleanups = [];
+
+    function register() {
+        if (typeof Blockbench === 'undefined') return {delete() {}};
+        const onRefresh = () => refresh();
+        ['select_animation', 'finished_edit', 'select_project', 'close_project', 'update_selection'].forEach(ev => {
+            Blockbench.on(ev, onRefresh);
+            cleanups.push(() => Blockbench.removeListener(ev, onRefresh));
+        });
+        return {
+            delete() {
+                while (cleanups.length) cleanups.pop()();
+                disposeGroup();
+            }
+        };
+    }
+
+    function disposeGroup() {
+        if (!rootGroup) return;
+        if (rootGroup.parent) rootGroup.parent.remove(rootGroup);
+        rootGroup.traverse(obj => {
+            if (obj.geometry && obj.geometry.dispose) obj.geometry.dispose();
+            if (obj.material) {
+                const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                mats.forEach(m => m && m.dispose && m.dispose());
+            }
+        });
+        rootGroup = null;
+    }
+
+    function ensureSceneGroup() {
+        if (typeof THREE === 'undefined' || typeof Canvas === 'undefined' || !Canvas.scene) return null;
+        if (rootGroup && rootGroup.parent !== Canvas.scene) {
+            disposeGroup();
+        }
+        if (!rootGroup) {
+            rootGroup = new THREE.Group();
+            rootGroup.name = GROUP_NAME;
+            rootGroup.renderOrder = 999;
+            Canvas.scene.add(rootGroup);
+        }
+        while (rootGroup.children.length) {
+            const child = rootGroup.children.pop();
+            if (child.geometry && child.geometry.dispose) child.geometry.dispose();
+            if (child.material && child.material.dispose) child.material.dispose();
+        }
+        return rootGroup;
+    }
+
+    function resolveAnchorPositionPx(anchor) {
+        if (Array.isArray(anchor.position) && anchor.position.length === 3) {
+            return [anchor.position[0] * 16, anchor.position[1] * 16, anchor.position[2] * 16];
+        }
+        const offset = Array.isArray(anchor.offset) ? anchor.offset : [0, 0, 0];
+        let base = [0, 18, 0];
+        if (anchor.role && typeof Participants !== 'undefined') {
+            const root = Participants.list().find(g => g[Participants.roleKey] === anchor.role);
+            if (root && root.mesh) {
+                base = [root.mesh.position.x, root.mesh.position.y + 18, root.mesh.position.z];
+            }
+        }
+        return [base[0] + offset[0], base[1] + offset[1], base[2] + offset[2]];
+    }
+
+    function addMarkerSphere(group, posPx, colorHex, radius = 1.35) {
+        const geo = new THREE.SphereGeometry(radius, 12, 10);
+        const mat = new THREE.MeshBasicMaterial({color: colorHex, depthTest: false, transparent: true, opacity: 0.85});
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(posPx[0], posPx[1], posPx[2]);
+        group.add(mesh);
+        return mesh;
+    }
+
+    function addSocketAxes(group, posPx, size = 3.2) {
+        const axes = new THREE.AxesHelper(size);
+        axes.position.set(posPx[0], posPx[1], posPx[2]);
+        group.add(axes);
+    }
+
+    function addLine(group, fromPx, toPx, colorHex) {
+        const geo = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(fromPx[0], fromPx[1], fromPx[2]),
+            new THREE.Vector3(toPx[0], toPx[1], toPx[2])
+        ]);
+        const mat = new THREE.LineBasicMaterial({color: colorHex, depthTest: false});
+        group.add(new THREE.Line(geo, mat));
+    }
+
+    function refresh() {
+        const group = ensureSceneGroup();
+        if (!group) return;
+        group.visible = visible;
+        if (!visible || typeof Animation === 'undefined' || !Animation.selected) return;
+        const cfg = AdaptiveConfig.get(Animation.selected);
+        if (!cfg) return;
+
+        const anchorPosMap = new Map();
+        for (const a of cfg.anchors) {
+            const p = resolveAnchorPositionPx(a);
+            anchorPosMap.set(a.id, p);
+            addMarkerSphere(group, p, 0x22d3ee, 1.4); // Cyan: dynamic anchor / IK target
+        }
+
+        for (const sock of cfg.sockets || []) {
+            const p = resolveAnchorPositionPx({role: sock.role, offset: sock.offset});
+            addSocketAxes(group, p, 3.6); // RGB axes: 6DoF Socket
+        }
+
+        for (const [role, iks] of Object.entries(cfg.roleIk || {})) {
+            for (const ik of iks) {
+                const targetPx = anchorPosMap.get(ik.target);
+                if (!targetPx) continue;
+                const pole = Array.isArray(ik.pole_hint) ? ik.pole_hint : [0, -0.35, -1];
+                const polePx = [
+                    targetPx[0] + pole[0] * 10,
+                    targetPx[1] + pole[1] * 10,
+                    targetPx[2] + pole[2] * 10
+                ];
+                addMarkerSphere(group, polePx, 0xf59e0b, 1.0); // Amber: Pole vector
+                addLine(group, targetPx, polePx, 0xf59e0b);
+                if (IkPreview.isEnabled() && ik.type === 'two_bone') {
+                    const shoulderPx = resolveAnchorPositionPx({role, offset: [0, 4, 0]});
+                    const solved = IkPreview.solveTwoBone(
+                        shoulderPx.map(v => v / 16),
+                        IkPreview.SEGMENT_LENGTH_BLOCKS,
+                        IkPreview.SEGMENT_LENGTH_BLOCKS,
+                        targetPx.map(v => v / 16),
+                        pole
+                    );
+                    const midPx = solved.midPos.map(v => v * 16);
+                    const endPx = solved.endPos.map(v => v * 16);
+                    addLine(group, shoulderPx, midPx, 0x34d399);
+                    addLine(group, midPx, endPx, 0x34d399);
+                    addMarkerSphere(group, midPx, 0x34d399, 0.9);
+                }
+            }
+        }
+
+        for (const [, warps] of Object.entries(cfg.roleWarp || {})) {
+            for (const w of warps) {
+                for (const sp of w.sync_points || []) {
+                    const base = anchorPosMap.get(sp.target);
+                    if (!base) continue;
+                    const off = Array.isArray(sp.offset) ? sp.offset : [0, 0, 0];
+                    addMarkerSphere(group, [base[0] + off[0] * 16, base[1] + off[1] * 16, base[2] + off[2] * 16], 0xe879f9, 1.2);
+                }
+            }
+        }
+    }
+
+    function setVisible(next) {
+        visible = Boolean(next);
+        refresh();
+        return visible;
+    }
+
+    function isVisible() { return visible; }
+
+    return {register, refresh, setVisible, isVisible};
 })();
 
 const VanillaTemplates = (() => {
@@ -2725,6 +3366,10 @@ const InteractionCodec = (() => {
                 if (adaptive.blend) ext.blend = adaptive.blend;
                 if (adaptive.anchors) ext.anchors = adaptive.anchors;
                 if (adaptive.branches) ext.branches = adaptive.branches;
+                if (adaptive.sockets) ext.sockets = adaptive.sockets;
+                if (adaptive.props) ext.props = adaptive.props;
+                if (adaptive.match) ext.match = adaptive.match;
+                if (adaptive.state_machine) ext.state_machine = adaptive.state_machine;
                 interactions[clip.name] = ext;
                 if (adaptive.stats.hasBlend) adaptiveTotals.hasBlend = true;
                 adaptiveTotals.anchorCount += adaptive.stats.anchorCount;
@@ -4461,6 +5106,283 @@ const AdaptiveDialogs = (() => {
     };
 })();
 
+const StateMachineEditor = (() => {
+    const SYNC_PATH_STORAGE_KEY = 'animcue_studio_quick_sync_path';
+
+    function openStateMachineDialog(clip) {
+        if (!clip) {
+            Blockbench.showQuickMessage(Locale.t('err_no_animation'), 2200);
+            return;
+        }
+        const cfg = AdaptiveConfig.get(clip);
+        const existing = cfg.state_machine || {
+            initial_state: 'grab_start',
+            states: {
+                grab_start: {scene: clip.name, playback_mode: 'once', max_loops: 0, max_duration: 0, qte_windows: [], transitions: []}
+            }
+        };
+        const stateNames = Object.keys(existing.states || {});
+        const svgPreview = renderGraphSvg(existing);
+        const dialog = new Dialog({
+            id: 'animcue_state_machine_dialog',
+            title: Locale.t('dialog_fsm_title'),
+            width: 720,
+            component: {
+                data() {
+                    return {
+                        jsonText: JSON.stringify(existing, null, 2),
+                        svgHtml: svgPreview,
+                        errorText: '',
+                        stateCount: stateNames.length
+                    };
+                },
+                methods: {
+                    updatePreview() {
+                        try {
+                            const parsed = JSON.parse(this.jsonText);
+                            this.svgHtml = renderGraphSvg(parsed);
+                            this.stateCount = Object.keys(parsed.states || {}).length;
+                            this.errorText = '';
+                        } catch (e) {
+                            this.errorText = String(e.message || e);
+                        }
+                    },
+                    insertQteTemplate() {
+                        const tpl = {
+                            initial_state: 'grab_start',
+                            states: {
+                                grab_start: {
+                                    scene: clip.name,
+                                    playback_mode: 'once',
+                                    max_loops: 0,
+                                    max_duration: 0,
+                                    qte_windows: [],
+                                    transitions: [{trigger: 'on_end', target_state: 'struggle_loop', crossfade_seconds: 0.15}]
+                                },
+                                struggle_loop: {
+                                    scene: clip.name,
+                                    playback_mode: 'looping',
+                                    max_loops: 3,
+                                    max_duration: 4.5,
+                                    qte_windows: [{
+                                        id: 'break_free',
+                                        input_key: 'struggle',
+                                        mode: 'mash_count',
+                                        start: 0.1,
+                                        end: 1.0,
+                                        target_value: 5,
+                                        success_state: 'escape_out',
+                                        fail_state: 'finisher_end',
+                                        crossfade_seconds: 0.15
+                                    }],
+                                    transitions: [{trigger: 'on_timeout', target_state: 'finisher_end', crossfade_seconds: 0.15}]
+                                },
+                                escape_out: {scene: clip.name, playback_mode: 'once', max_loops: 0, max_duration: 0, qte_windows: [], transitions: []},
+                                finisher_end: {scene: clip.name, playback_mode: 'once', max_loops: 0, max_duration: 0, qte_windows: [], transitions: []}
+                            }
+                        };
+                        this.jsonText = JSON.stringify(tpl, null, 2);
+                        this.updatePreview();
+                    }
+                },
+                template: `
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <span>{{ stateCount }} states</span>
+                            <button type="button" @click="insertQteTemplate">${Locale.t('btn_fsm_qte_template')}</button>
+                        </div>
+                        <div style="border:1px solid var(--color-border);border-radius:4px;background:var(--color-back);padding:6px;overflow:auto;" v-html="svgHtml"></div>
+                        <textarea v-model="jsonText" @input="updatePreview" rows="12" style="width:100%;font-family:monospace;font-size:11.5px;"></textarea>
+                        <div v-if="errorText" style="color:#f87171;font-size:11.5px;">{{ errorText }}</div>
+                    </div>
+                `
+            },
+            onConfirm() {
+                try {
+                    const parsed = JSON.parse(this.content_vue.jsonText);
+                    AdaptiveConfig.update(clip, c => {
+                        c.state_machine = AdaptiveConfig.normalizeStateMachine(parsed);
+                    }, 'Edit AnimCue state machine');
+                    Blockbench.showQuickMessage(Locale.t('msg_saved_adaptive'), 2000);
+                    StudioPanel.refresh();
+                } catch (e) {
+                    Blockbench.showQuickMessage(String(e.message || e), 3000);
+                    return false;
+                }
+            }
+        });
+        dialog.show();
+    }
+
+    function renderGraphSvg(sm) {
+        if (!sm || !sm.states || typeof sm.states !== 'object') {
+            return '<svg width="660" height="80"><text x="16" y="42" fill="#9ca3af" font-size="12">No states</text></svg>';
+        }
+        const names = Object.keys(sm.states);
+        const cols = Math.max(1, Math.min(4, names.length));
+        const nodeW = 140;
+        const nodeH = 44;
+        const gapX = 28;
+        const gapY = 48;
+        const pos = {};
+        names.forEach((n, idx) => {
+            const col = idx % cols;
+            const row = Math.floor(idx / cols);
+            pos[n] = {x: 16 + col * (nodeW + gapX), y: 20 + row * (nodeH + gapY)};
+        });
+        const rows = Math.max(1, Math.ceil(names.length / cols));
+        const width = Math.max(660, 32 + cols * (nodeW + gapX));
+        const height = Math.max(120, 44 + rows * (nodeH + gapY));
+        const edges = [];
+        for (const [from, st] of Object.entries(sm.states)) {
+            for (const tr of st.transitions || []) {
+                if (tr.target_state && pos[tr.target_state]) {
+                    edges.push({from, to: tr.target_state, color: '#60a5fa', label: tr.trigger || ''});
+                }
+            }
+            for (const q of st.qte_windows || []) {
+                if (q.success_state && pos[q.success_state]) {
+                    edges.push({from, to: q.success_state, color: '#34d399', label: 'QTE OK'});
+                }
+                if (q.fail_state && pos[q.fail_state]) {
+                    edges.push({from, to: q.fail_state, color: '#f87171', label: 'QTE FAIL'});
+                }
+            }
+        }
+        let svg = `<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">`;
+        for (const e of edges) {
+            const a = pos[e.from];
+            const b = pos[e.to];
+            const x1 = a.x + nodeW / 2;
+            const y1 = a.y + nodeH / 2;
+            const x2 = b.x + nodeW / 2;
+            const y2 = b.y + nodeH / 2;
+            const mx = (x1 + x2) / 2;
+            const my = (y1 + y2) / 2 - 14;
+            svg += `<path d="M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}" stroke="${e.color}" stroke-width="1.6" fill="none" opacity="0.85"/>`;
+        }
+        for (const name of names) {
+            const st = sm.states[name] || {};
+            const p = pos[name];
+            const isInit = sm.initial_state === name;
+            const isLoop = st.playback_mode === 'looping';
+            const stroke = isInit ? '#22d3ee' : (isLoop ? '#f59e0b' : '#64748b');
+            const badge = isLoop ? ' [LOOP]' : '';
+            const safeName = String(name).replace(/[<>&"]/g, '');
+            svg += `<rect x="${p.x}" y="${p.y}" width="${nodeW}" height="${nodeH}" rx="6" fill="#1e293b" stroke="${stroke}" stroke-width="2"/>`;
+            svg += `<text x="${p.x + 8}" y="${p.y + 19}" fill="#f8fafc" font-size="11.5" font-weight="600">${safeName}${badge}</text>`;
+            svg += `<text x="${p.x + 8}" y="${p.y + 34}" fill="#94a3b8" font-size="10">QTE:${(st.qte_windows || []).length} · TR:${(st.transitions || []).length}</text>`;
+        }
+        svg += '</svg>';
+        return svg;
+    }
+
+    function openMatcherDialog(clip) {
+        if (!clip) return;
+        const cfg = AdaptiveConfig.get(clip);
+        const m = cfg.match || AdaptiveConfig.emptyMatch();
+        new Dialog({
+            id: 'animcue_matcher_dialog',
+            title: Locale.t('dialog_matcher_title'),
+            form: {
+                enabled: {label: Locale.t('field_match_enabled'), type: 'checkbox', value: Boolean(cfg.match)},
+                sector: {label: Locale.t('field_match_sector'), type: 'select', value: m.sector || 'any', options: {
+                    any: 'ANY', front: 'FRONT', back: 'BACK', left: 'LEFT', right: 'RIGHT'
+                }},
+                min_dist: {label: Locale.t('field_match_min_dist'), type: 'number', value: m.distance ? m.distance[0] : 0, min: 0, step: 0.1},
+                max_dist: {label: Locale.t('field_match_max_dist'), type: 'number', value: m.distance ? m.distance[1] : 4, min: 0, step: 0.1},
+                min_height: {label: Locale.t('field_match_min_height'), type: 'number', value: m.target_height ? m.target_height[0] : 0.4, min: 0, step: 0.1},
+                max_height: {label: Locale.t('field_match_max_height'), type: 'number', value: m.target_height ? m.target_height[1] : 3.5, min: 0, step: 0.1},
+                require_env: {label: Locale.t('field_match_req_env'), type: 'text', value: (m.require_environment || []).join(', ')},
+                priority: {label: Locale.t('field_branch_priority'), type: 'number', value: m.priority || 0, step: 1}
+            },
+            onConfirm(form) {
+                AdaptiveConfig.update(clip, c => {
+                    if (!form.enabled) {
+                        c.match = null;
+                    } else {
+                        c.match = AdaptiveConfig.normalizeMatch({
+                            sector: form.sector,
+                            distance: [Number(form.min_dist), Number(form.max_dist)],
+                            target_height: [Number(form.min_height), Number(form.max_height)],
+                            require_environment: String(form.require_env || '').split(',').map(s => s.trim()).filter(Boolean),
+                            priority: Number(form.priority) || 0,
+                            weight: 1.0
+                        });
+                    }
+                }, 'Edit AnimCue dynamic matcher');
+                Blockbench.showQuickMessage(Locale.t('msg_saved_adaptive'), 2000);
+                StudioPanel.refresh();
+            }
+        }).show();
+    }
+
+    function openSocketsDialog(clip) {
+        if (!clip) return;
+        const cfg = AdaptiveConfig.get(clip);
+        new Dialog({
+            id: 'animcue_sockets_dialog',
+            title: Locale.t('dialog_sockets_title'),
+            form: {
+                sockets_json: {
+                    label: Locale.t('field_sockets_json'),
+                    type: 'textarea',
+                    value: JSON.stringify(cfg.sockets || [], null, 2)
+                }
+            },
+            onConfirm(form) {
+                try {
+                    const arr = JSON.parse(form.sockets_json || '[]');
+                    if (!Array.isArray(arr)) throw new Error('Expected JSON array');
+                    AdaptiveConfig.update(clip, c => {
+                        c.sockets = arr.map(AdaptiveConfig.normalizeSocket).filter(Boolean);
+                    }, 'Edit AnimCue sockets');
+                    AdaptiveGizmos.refresh();
+                    StudioPanel.refresh();
+                } catch (e) {
+                    Blockbench.showQuickMessage(String(e.message || e), 3000);
+                    return false;
+                }
+            }
+        }).show();
+    }
+
+    function quickSyncExport(clip) {
+        if (typeof InteractionCodec === 'undefined') return;
+        let savedPath = '';
+        try { savedPath = localStorage.getItem(SYNC_PATH_STORAGE_KEY) || ''; } catch (_ignore) {}
+        if (!savedPath && typeof Blockbench !== 'undefined' && Blockbench.isWeb) {
+            InteractionCodec.exportDialog();
+            return;
+        }
+        new Dialog({
+            id: 'animcue_quick_sync_dialog',
+            title: Locale.t('dialog_quick_sync_title'),
+            form: {
+                target_path: {label: Locale.t('field_quick_sync_path'), type: 'text', value: savedPath}
+            },
+            onConfirm(form) {
+                const target = String(form.target_path || '').trim();
+                if (!target) return;
+                try { localStorage.setItem(SYNC_PATH_STORAGE_KEY, target); } catch (_ignore) {}
+                const compiled = InteractionCodec.compile([clip || Animation.selected].filter(Boolean), {includeCamera: true});
+                if (typeof Blockbench !== 'undefined' && Blockbench.writeFile) {
+                    Blockbench.writeFile(target, {content: JSON.stringify(compiled.document, null, 2)});
+                    Blockbench.showQuickMessage(Locale.t('msg_quick_synced', {path: target}), 2400);
+                }
+            }
+        }).show();
+    }
+
+    return {
+        openStateMachineDialog,
+        openMatcherDialog,
+        openSocketsDialog,
+        quickSyncExport,
+        renderGraphSvg
+    };
+})();
+
 const StudioPanel = (() => {
     let panel = null;
     let cssHandle = null;
@@ -4962,7 +5884,26 @@ const StudioPanel = (() => {
                         StudioDialogs.guard(() => AdaptiveDialogs.manageIk(this.selectedRole))();
                     },
                     manageBranches: StudioDialogs.guard(() => AdaptiveDialogs.manageBranches()),
-                    presetGrab: StudioDialogs.guard(() => AdaptiveDialogs.universalGrabPreset())
+                    presetGrab: StudioDialogs.guard(() => AdaptiveDialogs.universalGrabPreset()),
+                    openStateMachine: StudioDialogs.guard(() => StateMachineEditor.openStateMachineDialog(Animation.selected)),
+                    openMatcher: StudioDialogs.guard(() => StateMachineEditor.openMatcherDialog(Animation.selected)),
+                    openSockets: StudioDialogs.guard(() => StateMachineEditor.openSocketsDialog(Animation.selected)),
+                    quickSync: StudioDialogs.guard(() => StateMachineEditor.quickSyncExport(Animation.selected)),
+                    toggleGizmos() {
+                        AdaptiveGizmos.setVisible(!AdaptiveGizmos.isVisible());
+                        refresh();
+                    },
+                    toggleLiveIk() {
+                        IkPreview.setEnabled(!IkPreview.isEnabled());
+                        refresh();
+                    },
+                    cycleDummyScale() {
+                        const order = ['player', 'baby_zombie', 'iron_golem', 'enderman'];
+                        const next = order[(order.indexOf(IkPreview.currentDummyPreset()) + 1) % order.length];
+                        const role = this.selectedRole || (this.participants[0] && this.participants[0].role);
+                        if (role) IkPreview.applyDummyScaleToRole(role, next);
+                        refresh();
+                    }
                 },
                 template: `
                     <div class="animcue-panel">
@@ -5121,6 +6062,39 @@ const StudioPanel = (() => {
                                         </div>
                                         <div class="animcue-sub">{{ adaptive.branchCount ? adaptive.branchCount : t('adaptive_branches_empty') }}</div>
                                     </div>
+                                </div>
+                                <div class="animcue-card" @click="openStateMachine">
+                                    <div class="animcue-avatar"><i class="material-icons">account_tree</i></div>
+                                    <div class="animcue-info">
+                                        <div class="animcue-name-line">
+                                            <span class="animcue-name">{{ t('adaptive_fsm') }}</span>
+                                            <span v-if="adaptive.stateCount" class="animcue-chip accent">{{ adaptive.stateCount }}</span>
+                                        </div>
+                                        <div class="animcue-sub">{{ adaptive.stateCount ? t('adaptive_fsm_summary', {count: adaptive.stateCount}) : t('adaptive_fsm_empty') }}</div>
+                                    </div>
+                                </div>
+                                <div class="animcue-card" @click="openMatcher">
+                                    <div class="animcue-avatar"><i class="material-icons">rule</i></div>
+                                    <div class="animcue-info">
+                                        <div class="animcue-name">{{ t('adaptive_matcher') }}</div>
+                                        <div class="animcue-sub">{{ adaptive.hasMatch ? t('adaptive_matcher_on') : t('adaptive_matcher_off') }}</div>
+                                    </div>
+                                </div>
+                                <div class="animcue-card" @click="openSockets">
+                                    <div class="animcue-avatar"><i class="material-icons">hub</i></div>
+                                    <div class="animcue-info">
+                                        <div class="animcue-name-line">
+                                            <span class="animcue-name">{{ t('adaptive_sockets') }}</span>
+                                            <span v-if="adaptive.socketCount" class="animcue-chip accent">{{ adaptive.socketCount }}</span>
+                                        </div>
+                                        <div class="animcue-sub">{{ adaptive.socketCount ? adaptive.socketCount : t('adaptive_sockets_empty') }}</div>
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;">
+                                    <div class="animcue-action-btn" @click="toggleGizmos"><i class="material-icons">3d_rotation</i><span>{{ t('btn_toggle_gizmos') }}</span></div>
+                                    <div class="animcue-action-btn" @click="toggleLiveIk"><i class="material-icons">accessibility_new</i><span>{{ t('btn_live_ik') }}</span></div>
+                                    <div class="animcue-action-btn" @click="cycleDummyScale"><i class="material-icons">height</i><span>{{ t('btn_dummy_scale') }}</span></div>
+                                    <div class="animcue-action-btn" @click="quickSync"><i class="material-icons">sync</i><span>{{ t('btn_quick_sync') }}</span></div>
                                 </div>
                                 <div v-if="participants.length >= 2" class="animcue-cam-add" :title="t('adaptive_preset_grab_tip')" @click="presetGrab">
                                     <i class="material-icons">auto_fix_high</i><span>{{ t('adaptive_preset_grab') }}</span>
@@ -5328,7 +6302,7 @@ Plugin.register('animcue_studio', {
     description: 'Animate multiple models and a scene camera on one Blockbench timeline, with PAL / MoreRotation bend support.',
     icon: 'icon.png',
     tags: ['Minecraft: Java Edition', 'Animation', 'Tools'],
-    version: '0.4.0',
+    version: '0.5.0',
     min_version: '5.0.0',
     variant: 'both',
     await_loading: true,
@@ -5340,6 +6314,7 @@ Plugin.register('animcue_studio', {
         Locale.register();
         cleanup.push(...Participants.register());
         cleanup.push(AdaptiveConfig.register());
+        cleanup.push(AdaptiveGizmos.register());
         cleanup.push(SceneCameraRig.register());
         cleanup.push(PalBridge.register());
         cleanup.push(SceneProject.register());
