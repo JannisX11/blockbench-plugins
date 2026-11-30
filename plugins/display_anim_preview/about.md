@@ -4,9 +4,9 @@ Create, preview, and export frame-baked Minecraft Java item animations in Blockb
 
 ## Plugin feature management
 
-Use **Tools → Java Display Animator → Java Display Animator Project Settings** to manage the project in one paged window. Its six pages are **General**, **Player Arms**, **Animations**, **Pack Files**, **Datapack**, and **Developer API**. Configure the item and project names, animation selection and default animation, 1–20 FPS sampling, output locations, datapack settings, and command examples.
+Use **Tools → Java Display Animator → Java Display Animator Project Settings** to open Blockbench's native project settings dialog. Its six pages are **General**, **Player Arms**, **Animations**, **Pack Files**, **Datapack**, and **Developer API**. Configure the item and project names, animation selection and default animation, 1–20 FPS sampling, output locations, datapack settings, and command examples.
 
-Changes update the current project's settings immediately. Save the `.bbmodel` to retain them on disk; closing the settings window does not save or overwrite the model automatically. Internal object settings remain serialized but are hidden from Blockbench's native project form.
+Changes update the current project immediately. Use **Close** or **Esc** to close the settings dialog, then save the `.bbmodel` to retain the settings on disk. Internal object settings remain serialized but are hidden from Blockbench's native project form.
 
 The Tools submenu also groups the display preview, first-person preview, bounds checks, and export. Pack export is additionally available under **File → Export** and in command search.
 

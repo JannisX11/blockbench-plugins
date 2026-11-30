@@ -210,7 +210,7 @@
     "dap.export.hand_rendering_resource_only_title": "A Profile-Bearing Player Head Is Required",
     "dap.export.hand_rendering_resource_only_message": "Resource-pack-only export cannot assign the viewer's skin. Use a minecraft:player_head carrying minecraft:profile and the generated item_model, or export the matching datapack and run its give function.",
     "dap.export.preflight_title": "Review File Changes",
-    "dap.export.preflight_message": "The JSB project module will make these changes:\n\n{summary}",
+    "dap.export.preflight_message": "The JSB project module will make these changes:",
     "dap.export.preflight_added": "New project files",
     "dap.export.preflight_updated": "Updated project files",
     "dap.export.preflight_removed": "Removed stale project files",
@@ -531,7 +531,7 @@
     "dap.export.hand_rendering_resource_only_title": "\u5FC5\u987B\u4F7F\u7528\u5E26\u73A9\u5BB6\u6863\u6848\u7684\u73A9\u5BB6\u5934\u9885",
     "dap.export.hand_rendering_resource_only_message": "\u4EC5\u5BFC\u51FA\u8D44\u6E90\u5305\u65F6\u65E0\u6CD5\u81EA\u52A8\u5199\u5165\u89C2\u5BDF\u8005\u76AE\u80A4\u3002\u8BF7\u4F7F\u7528\u540C\u65F6\u5E26 minecraft:profile \u4E0E\u751F\u6210 item_model \u7684 minecraft:player_head\uFF0C\u6216\u914D\u5957\u5BFC\u51FA\u6570\u636E\u5305\u5E76\u8FD0\u884C\u5176 give \u51FD\u6570\u3002",
     "dap.export.preflight_title": "\u786E\u8BA4\u6587\u4EF6\u53D8\u66F4",
-    "dap.export.preflight_message": "\u672C\u6B21 JSB \u9879\u76EE\u6A21\u5757\u5C06\u6267\u884C\u4EE5\u4E0B\u53D8\u66F4\uFF1A\n\n{summary}",
+    "dap.export.preflight_message": "\u672C\u6B21 JSB \u9879\u76EE\u6A21\u5757\u5C06\u6267\u884C\u4EE5\u4E0B\u53D8\u66F4\uFF1A",
     "dap.export.preflight_added": "\u65B0\u589E\u9879\u76EE\u6587\u4EF6",
     "dap.export.preflight_updated": "\u66F4\u65B0\u9879\u76EE\u6587\u4EF6",
     "dap.export.preflight_removed": "\u5220\u9664\u65E7\u9879\u76EE\u6587\u4EF6",
@@ -1566,14 +1566,29 @@
     if (text) node.innerText = text;
     return node;
   }
-  function escapeHtml(value) {
-    return value.replace(/[&<>"']/g, (character) => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    })[character]);
+  function textElement(tag, text = "", style = "") {
+    const node = el(tag, text);
+    if (style) node.style.cssText = style;
+    return node;
+  }
+  function showContentDialog(id, title, content2, options = {}) {
+    new Dialog(id, {
+      width: 540,
+      buttons: ["dialog.ok"],
+      title,
+      lines: [content2],
+      ...options
+    }).show();
+  }
+  function showTextDialog(id, title, message, icon = "") {
+    const content2 = textElement("div", "", "line-height:1.5");
+    if (icon) {
+      const symbol = textElement("i", icon, "float:left;margin:0 10px 4px 0");
+      symbol.className = "material-icons";
+      content2.appendChild(symbol);
+    }
+    content2.appendChild(textElement("div", message, "white-space:pre-wrap;overflow-wrap:anywhere"));
+    showContentDialog(id, title, content2);
   }
   function applyFocusHighlight(control) {
     const focusable = control;
@@ -1638,7 +1653,8 @@
       timeLabelEl.innerText = `${formatTime(time)} / ${formatTime(length)}`;
     }
     if (playButtonEl && playing !== lastTransportPlaying) {
-      playButtonEl.innerHTML = `<i class="material-icons">${playing ? "pause" : "play_arrow"}</i>`;
+      const icon = playButtonEl.querySelector(".material-icons");
+      if (icon) icon.innerText = playing ? "pause" : "play_arrow";
       lastTransportPlaying = playing;
     }
   }
@@ -1669,7 +1685,7 @@
   function syncAnimationControl() {
     const listSignature = Animation.all.map((animation2) => `${animation2.uuid}\0${animation2.name}`).join("");
     if (animationSelectEl && listSignature !== observedAnimationList) {
-      animationSelectEl.innerHTML = "";
+      animationSelectEl.replaceChildren();
       for (const animation2 of Animation.all) {
         const option = document.createElement("option");
         option.value = animation2.uuid;
@@ -3289,17 +3305,21 @@
     Blockbench.showQuickMessage(tr("dap.bounds.located", { animation: animation.name, frame: frame2 }), 2200);
   }
   function passedMessage(animations, frames, mode) {
-    Blockbench.showMessageBox({
-      title: tr("dap.bounds.passed_title"),
-      message: `<div style="margin-bottom:14px"><div style="font-size:17px;font-weight:700;color:#59c36a">${escapeHtml(tr("dap.bounds.passed_heading"))}</div><div style="margin-top:3px">${escapeHtml(tr("dap.bounds.passed_message", { frames, fps: getProjectAnimationFps() }))}</div></div><div style="padding:9px 11px;border-left:3px solid #59c36a;background:var(--color-back)">${escapeHtml(modeLabel(mode))} \xB7 ${escapeHtml(tr("dap.bounds.passed_animations", { animations }))}</div>`,
-      icon: "check_circle"
-    });
+    const content2 = el("div");
+    content2.appendChild(textElement("div", tr("dap.bounds.passed_heading"), "font-size:17px;font-weight:700;color:#59c36a"));
+    content2.appendChild(textElement("div", tr("dap.bounds.passed_message", { frames, fps: getProjectAnimationFps() }), "margin:3px 0 14px"));
+    content2.appendChild(textElement(
+      "div",
+      `${modeLabel(mode)} \xB7 ${tr("dap.bounds.passed_animations", { animations })}`,
+      "padding:9px 11px;border-left:3px solid #59c36a;background:var(--color-back)"
+    ));
+    showContentDialog("dap_bounds_passed", tr("dap.bounds.passed_title"), content2);
   }
   var progressView = null;
   function renderProgress(progress) {
     if (!content) return;
     if (!progressView || progressView.shell.parentElement !== content) {
-      content.innerHTML = "";
+      content.replaceChildren();
       progressView = buildProgressView();
       content.appendChild(progressView.shell);
     }
@@ -3347,7 +3367,7 @@
   }
   function renderExportBakeComplete(animations, frames) {
     if (!content) return;
-    content.innerHTML = "";
+    content.replaceChildren();
     progressView = null;
     const shell = el("div");
     shell.style.padding = "14px 10px";
@@ -3365,7 +3385,7 @@
   }
   function renderResults(results) {
     if (!content) return;
-    content.innerHTML = "";
+    content.replaceChildren();
     progressView = null;
     const problemFrames = results.reduce((sum, result) => sum + new Set(result.hits.map((hit) => hit.frame)).size, 0);
     const mode = results[0]?.mode ?? checkedMode;
@@ -3426,7 +3446,12 @@
         row.style.cursor = "pointer";
         row.style.lineHeight = "1.35";
         row.style.minHeight = "58px";
-        row.innerHTML = `<b style="color:#e25d68">${escapeHtml(tr("dap.export.locate_frame", { frame: item.frame }))}</b><div style="font-size:inherit;color:var(--color-subtle_text);margin-top:3px;white-space:normal">${escapeHtml(item.description)}</div>`;
+        row.appendChild(textElement("b", tr("dap.export.locate_frame", { frame: item.frame }), "color:#e25d68"));
+        row.appendChild(textElement(
+          "div",
+          item.description,
+          "font-size:inherit;color:var(--color-subtle_text);margin-top:3px;white-space:normal;overflow-wrap:anywhere"
+        ));
         const frameHits = result.hits.filter((hit) => hit.frame === item.frame);
         row.onclick = () => locateFrame(result.animation, item.frame, frameHits);
         content.appendChild(row);
@@ -3555,11 +3580,12 @@
         Blockbench.showQuickMessage(tr("dap.bounds.cancelled"), 2200);
         return;
       }
-      Blockbench.showMessageBox({
-        title: tr("dap.bounds.check_failed_title"),
-        message: escapeHtml(error instanceof Error ? error.message : String(error)),
-        icon: "error"
-      });
+      showTextDialog(
+        "dap_bounds_failed",
+        tr("dap.bounds.check_failed_title"),
+        error instanceof Error ? error.message : String(error),
+        "error"
+      );
     }).finally(() => {
       activeCancellation = null;
       setBoundsCheckBusy(false);
@@ -4887,15 +4913,6 @@ ${error instanceof Error ? error.message : String(error)}`);
   function formatBytes(bytes) {
     return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`;
   }
-  function escapeHtml2(value) {
-    return value.replace(/[&<>"']/g, (character) => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    })[character]);
-  }
   function pickDirectory(resourceId, title) {
     return Blockbench.pickDirectory({ resource_id: resourceId, title }) ?? null;
   }
@@ -4982,54 +4999,68 @@ ${error instanceof Error ? error.message : String(error)}`);
   function confirmWarnings(warnings) {
     if (!warnings.length) return Promise.resolve("continue");
     const boundsAnimationUuid = warnings.find((warning) => warning.boundsAnimationUuid)?.boundsAnimationUuid;
-    const message = warnings.map((warning, index) => {
-      const details = escapeHtml2(warning.message).replace(/\n/g, "<br>");
-      return `<section style="padding:0 0 12px 12px;border-left:3px solid #e25d68;${index ? "margin-top:16px;" : ""}"><div style="color:#e25d68;font-size:15px;font-weight:700;margin-bottom:7px">\u26A0 ${index + 1}. ${escapeHtml2(warning.title)}</div><div style="line-height:1.5">${details}</div></section>`;
-    }).join(`<div style="border-top:1px solid var(--color-border);margin:2px 0 14px"></div>`);
+    const content2 = el("div");
+    warnings.forEach((warning, index) => {
+      if (index) content2.appendChild(textElement("div", "", "border-top:1px solid var(--color-border);margin:2px 0 14px"));
+      const section = textElement("section", "", "padding:0 0 12px 12px;border-left:3px solid #e25d68");
+      section.appendChild(textElement(
+        "div",
+        `\u26A0 ${index + 1}. ${warning.title}`,
+        "color:#e25d68;font-size:15px;font-weight:700;margin-bottom:7px"
+      ));
+      section.appendChild(textElement("div", warning.message, "line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere"));
+      content2.appendChild(section);
+    });
     return new Promise((resolve) => {
       const buttons = boundsAnimationUuid ? [tr("dap.export.cancel_export"), tr("dap.export.open_bounds_check"), tr("dap.export.export_anyway")] : [tr("dap.export.cancel_export"), tr("dap.export.export_anyway")];
-      Blockbench.showMessageBox(
-        {
-          title: tr("dap.export.warnings_title"),
-          message,
-          icon: "warning",
-          buttons,
-          confirmIndex: buttons.length - 1,
-          cancelIndex: 0
-        },
-        (button) => {
-          if (boundsAnimationUuid && button === 1) {
-            resolve("bounds");
-          } else {
-            resolve(button === buttons.length - 1 ? "continue" : "cancel");
-          }
+      showContentDialog("dap_export_warnings", tr("dap.export.warnings_title"), content2, {
+        buttons,
+        confirmIndex: buttons.length - 1,
+        cancelIndex: 0,
+        onClose: (button) => {
+          if (boundsAnimationUuid && button === 1) resolve("bounds");
+          else resolve(button === buttons.length - 1 ? "continue" : "cancel");
         }
-      );
+      });
     });
   }
   function confirmPreflight(targets) {
     const preview = previewPacks(targets);
     if (preview.conflicts.length) {
-      Blockbench.showMessageBox({
-        title: tr("dap.export.conflict_title"),
-        message: tr("dap.export.conflict_message", { paths: preview.conflicts.join("\n") }),
-        icon: "error"
-      });
+      showTextDialog(
+        "dap_export_conflict",
+        tr("dap.export.conflict_title"),
+        tr("dap.export.conflict_message", { paths: preview.conflicts.join("\n") }),
+        "error"
+      );
       return Promise.resolve(false);
     }
-    const targetsSummary = preview.targets.map((target) => `<b>${escapeHtml2(target.root)}</b><br><span style="color:#59c36a">\u25CF ${escapeHtml2(tr("dap.export.preflight_added"))}: ${target.added}</span><br><span style="color:#59c36a">\u25CF ${escapeHtml2(tr("dap.export.preflight_updated"))}: ${target.updated}</span><br><span style="color:${target.removed ? "#e25d68" : "#59c36a"}">${target.removed ? "\u26A0" : "\u25CF"} ${escapeHtml2(tr("dap.export.preflight_removed"))}: ${target.removed}</span><br><span style="color:#59c36a">\u25CF ${escapeHtml2(tr("dap.export.preflight_merged"))}: ${target.merged}</span>`).join("<br><br>");
+    const content2 = el("div");
+    content2.appendChild(el("div", tr("dap.export.preflight_message")));
+    for (const target of preview.targets) {
+      const section = textElement("section", "", "margin-top:14px");
+      section.appendChild(textElement("b", target.root, "overflow-wrap:anywhere"));
+      for (const [key, count, destructive] of [
+        ["dap.export.preflight_added", target.added, false],
+        ["dap.export.preflight_updated", target.updated, false],
+        ["dap.export.preflight_removed", target.removed, target.removed > 0],
+        ["dap.export.preflight_merged", target.merged, false]
+      ]) {
+        section.appendChild(textElement(
+          "div",
+          `${destructive ? "\u26A0" : "\u25CF"} ${tr(key)}: ${count}`,
+          destructive ? "color:#e25d68" : "color:#59c36a"
+        ));
+      }
+      content2.appendChild(section);
+    }
     return new Promise((resolve) => {
-      Blockbench.showMessageBox(
-        {
-          title: tr("dap.export.preflight_title"),
-          message: tr("dap.export.preflight_message", { summary: targetsSummary }),
-          icon: "rule",
-          buttons: [tr("dap.export.cancel"), tr("dap.export.confirm_write")],
-          confirmIndex: 1,
-          cancelIndex: 0
-        },
-        (button) => resolve(button === 1)
-      );
+      showContentDialog("dap_export_preflight", tr("dap.export.preflight_title"), content2, {
+        buttons: [tr("dap.export.cancel"), tr("dap.export.confirm_write")],
+        confirmIndex: 1,
+        cancelIndex: 0,
+        onClose: (button) => resolve(button === 1)
+      });
     });
   }
   async function runExport(form, specs, settings) {
@@ -5204,34 +5235,57 @@ ${error instanceof Error ? error.message : String(error)}`);
       datapackFolder: settings.datapackFolder
     });
     const report2 = resourceBuild?.report ?? null;
-    const locations = destinations.map(
-      (destination) => `<div style="margin-top:7px"><b>${escapeHtml2(destination.label)}\uFF1A</b><div style="margin-top:2px;overflow-wrap:anywhere">${escapeHtml2(`${destination.targetRoot}/`)}</div></div>`
-    ).join("");
-    const optimization = report2 ? describeOptimization(report2) : "";
     const itemModel = includesResource(form.output_mode) || includesDatapack(form.output_mode) ? tr("dap.export.item_model_id", { id: `${EXPORT_NAMESPACE}:${projectName}` }) : "";
     const tipsStatus = tr(settings.debugEnabled === true ? "dap.export.developer_tips_enabled" : "dap.export.developer_tips_disabled");
     const handStatus = tr(settings.handRenderingEnabled ? "dap.export.developer_tips_enabled" : "dap.export.developer_tips_disabled");
-    Blockbench.showMessageBox({
-      title: tr("dap.export.complete"),
-      message: `<div style="font-size:16px;font-weight:700;color:#59c36a">\u2713 ${escapeHtml2(tr("dap.export.complete_heading"))}</div><div style="margin-top:2px">${escapeHtml2(tr("dap.export.write_success", { count }))}</div><div style="margin-top:13px;padding-top:7px;border-top:1px solid var(--color-border)"><div style="font-size:15px;font-weight:700;border-left:3px solid var(--color-accent);padding-left:7px">${escapeHtml2(tr("dap.export.output_locations"))}</div>${locations}</div>` + (optimization ? `<div style="margin-top:12px;padding-top:7px;border-top:1px solid var(--color-border)"><div style="font-size:15px;font-weight:700;border-left:3px solid var(--color-accent);padding-left:7px;margin-bottom:5px">${escapeHtml2(tr("dap.export.summary"))}</div>${optimization}</div>` : "") + `<div style="margin-top:12px;padding-top:7px;border-top:1px solid var(--color-border)"><div style="font-size:15px;font-weight:700;border-left:3px solid var(--color-accent);padding-left:7px;margin-bottom:5px">${escapeHtml2(tr("dap.export.developer_info"))}</div>` + (itemModel ? `<div>${escapeHtml2(itemModel)}</div>` : "") + `<div style="margin-top:3px">${escapeHtml2(tr("dap.export.developer_tips_status", { status: tipsStatus }))}</div><div style="margin-top:3px">${escapeHtml2(tr("dap.export.hand_rendering_status", { status: handStatus }))}</div></div>`,
-      icon: "check_circle"
-    });
+    const content2 = el("div");
+    content2.appendChild(textElement(
+      "div",
+      `\u2713 ${tr("dap.export.complete_heading")}`,
+      "font-size:16px;font-weight:700;color:#59c36a"
+    ));
+    content2.appendChild(textElement("div", tr("dap.export.write_success", { count }), "margin-top:2px"));
+    const section = (heading) => {
+      const node = textElement("section", "", "margin-top:12px;padding-top:7px;border-top:1px solid var(--color-border)");
+      node.appendChild(textElement(
+        "div",
+        heading,
+        "font-size:15px;font-weight:700;border-left:3px solid var(--color-accent);padding-left:7px;margin-bottom:5px"
+      ));
+      content2.appendChild(node);
+      return node;
+    };
+    const locations = section(tr("dap.export.output_locations"));
+    for (const destination of destinations) {
+      locations.appendChild(textElement("b", `${destination.label}\uFF1A`, "display:block;margin-top:7px"));
+      locations.appendChild(textElement("div", `${destination.targetRoot}/`, "margin-top:2px;overflow-wrap:anywhere"));
+    }
+    if (report2) section(tr("dap.export.summary")).appendChild(describeOptimization(report2));
+    const developer = section(tr("dap.export.developer_info"));
+    if (itemModel) developer.appendChild(el("div", itemModel));
+    developer.appendChild(textElement("div", tr("dap.export.developer_tips_status", { status: tipsStatus }), "margin-top:3px"));
+    developer.appendChild(textElement("div", tr("dap.export.hand_rendering_status", { status: handStatus }), "margin-top:3px"));
+    showContentDialog("dap_export_complete", tr("dap.export.complete"), content2);
   }
   function describeOptimization(report2) {
-    const statistics = tr("dap.export.optimization_statistics", {
+    const content2 = textElement("div", "", "line-height:1.35;overflow-wrap:anywhere");
+    content2.appendChild(textElement("div", tr("dap.export.space_optimization"), "font-weight:600"));
+    content2.appendChild(el("div", tr("dap.export.optimization_statistics", {
       sampled: report2.sampledFrames,
       unique: report2.uniqueModels,
       duplicates: report2.duplicateFrames
-    });
-    const modelJson = tr("dap.export.model_json_size", {
+    })));
+    content2.appendChild(el("div", tr("dap.export.model_json_size", {
       before: formatBytes(report2.modelBytesBefore),
       after: formatBytes(report2.modelBytesAfter)
-    });
-    const animations = report2.animations.map((animation) => escapeHtml2(tr("dap.export.animation_report", {
-      animation: `${animation.sourceName} (${animation.key})`,
-      frames: animation.sampledFrames
-    }))).join("<br>");
-    return `<div style="font-weight:600">${escapeHtml2(tr("dap.export.space_optimization"))}</div><div style="margin-top:1px;line-height:1.3">${escapeHtml2(statistics)}</div><div style="margin-top:1px;line-height:1.3">${escapeHtml2(modelJson)}</div>` + (animations ? `<div style="margin-top:5px;line-height:1.35">${animations}</div>` : "");
+    })));
+    for (const animation of report2.animations) {
+      content2.appendChild(el("div", tr("dap.export.animation_report", {
+        animation: `${animation.sourceName} (${animation.key})`,
+        frames: animation.sampledFrames
+      })));
+    }
+    return content2;
   }
   function openPackConfigurationDialog(animations, initial, defaultAnimationUuid) {
     const specs = createExportAnimationSpecs(animations, initial.animationFps);
@@ -5269,7 +5323,7 @@ ${tr("dap.export.open_settings_hint")}`, icon: "error" });
     exportInProgress = true;
     void runExport(form, specs, initial).catch((error) => {
       console.error("JSB export failed", error);
-      Blockbench.showMessageBox({ title: tr("dap.export.failed"), message: error.message ?? String(error), icon: "error" });
+      showTextDialog("dap_export_failed", tr("dap.export.failed"), error instanceof Error ? error.message : String(error), "error");
     }).finally(() => {
       exportInProgress = false;
     });
@@ -5299,9 +5353,14 @@ ${tr("dap.export.open_settings_hint")}`, icon: "error" });
         key: conflict.key || tr("dap.export.invalid_key"),
         animations: conflict.animationNames.join(", ")
       })).join("\n");
-      Blockbench.showMessageBox({ title: tr("dap.export.key_conflict_title"), message: `${tr("dap.export.key_conflict_message", { details })}
+      showTextDialog(
+        "dap_export_key_conflict",
+        tr("dap.export.key_conflict_title"),
+        `${tr("dap.export.key_conflict_message", { details })}
 
-${tr("dap.export.open_settings_hint")}`, icon: "error" });
+${tr("dap.export.open_settings_hint")}`,
+        "error"
+      );
       return;
     }
     const defaultUuid = selectedSet.has(initial.defaultAnimationUuid) ? initial.defaultAnimationUuid : selected[0].uuid;
@@ -6850,7 +6909,7 @@ ${tr("dap.export.open_settings_hint")}`, icon: "error" });
   ];
 
   // src/project-settings-dialog.ts
-  var overlay = null;
+  var settingsDialog = null;
   function fieldLabel(text) {
     const label = el("label", text);
     label.style.display = "block";
@@ -6886,7 +6945,9 @@ ${tr("dap.export.open_settings_hint")}`, icon: "error" });
     const colors = { valid: "#59c36a", warning: "#e6ad4f", error: "#e25d68", empty: "var(--color-subtle_text)" };
     const icons = { valid: "check_circle", warning: "warning", error: "error", empty: "info" };
     line.style.color = colors[result.state];
-    line.innerHTML = `<i class="material-icons" style="font-size:14px;vertical-align:-2px;margin-right:4px">${icons[result.state]}</i>${result.message}`;
+    const icon = textElement("i", icons[result.state], "font-size:14px;vertical-align:-2px;margin-right:4px");
+    icon.className = "material-icons";
+    line.replaceChildren(icon, el("span", result.message));
   }
   function identifierValidation(value) {
     return isSafeProjectName(value.trim()) ? { state: "valid", message: tr("dap.settings.valid_identifier") } : { state: "error", message: tr("dap.settings.invalid_identifier") };
@@ -7102,8 +7163,10 @@ ${tr("dap.export.open_settings_hint")}`, icon: "error" });
     parent.appendChild(wrap);
   }
   function disposeProjectSettingsDialog() {
-    overlay?.remove();
-    overlay = null;
+    const dialog = settingsDialog;
+    settingsDialog = null;
+    dialog?.hide();
+    dialog?.delete();
   }
   function openProjectSettingsDialog() {
     disposeProjectSettingsDialog();
@@ -7114,28 +7177,13 @@ ${tr("dap.export.open_settings_hint")}`, icon: "error" });
     const animations = Animation.all.slice();
     const settings = initialExportSettings(animations);
     const persist = () => rememberExportSettingsDraft(settings);
-    overlay = el("div");
-    overlay.style.position = "fixed";
-    overlay.style.inset = "0";
-    overlay.style.zIndex = "10000";
-    overlay.style.background = "rgba(0,0,0,.55)";
-    overlay.style.display = "flex";
-    overlay.style.alignItems = "center";
-    overlay.style.justifyContent = "center";
     const shell = el("div");
     shell.id = "dap-project-settings-shell";
-    shell.style.width = "900px";
-    shell.style.maxWidth = "92vw";
-    shell.style.height = "650px";
-    shell.style.maxHeight = "88vh";
-    shell.style.background = "var(--color-ui)";
-    shell.style.border = "1px solid var(--color-border)";
-    shell.style.boxShadow = "0 12px 50px rgba(0,0,0,.55)";
+    shell.style.height = "min(580px, 68vh)";
     shell.style.display = "flex";
     shell.style.flexDirection = "column";
-    shell.style.borderRadius = "0";
     const scopedStyle = el("style");
-    scopedStyle.innerHTML = `
+    scopedStyle.textContent = `
     #dap-project-settings-shell .dap-sidebar-button:hover,
     #dap-project-settings-shell .dap-sidebar-button:focus {
       color: var(--color-text) !important;
@@ -7174,23 +7222,18 @@ ${tr("dap.export.open_settings_hint")}`, icon: "error" });
     }
   `;
     shell.appendChild(scopedStyle);
-    const header = el("div", tr("dap.settings.title"));
-    header.style.fontSize = "18px";
-    header.style.fontWeight = "600";
-    header.style.padding = "15px 18px";
-    header.style.borderBottom = "1px solid var(--color-border)";
-    shell.appendChild(header);
     const body = el("div");
     body.style.display = "flex";
     body.style.flex = "1";
     body.style.minHeight = "0";
     const sidebar = el("div");
-    sidebar.style.width = "190px";
+    sidebar.style.flex = "0 0 min(190px, 32%)";
     sidebar.style.padding = "0";
     sidebar.style.background = "var(--color-back)";
     sidebar.style.borderRight = "1px solid var(--color-border)";
     const content2 = el("div");
     content2.style.flex = "1";
+    content2.style.minWidth = "0";
     content2.style.padding = "24px 28px";
     content2.style.overflowY = "auto";
     body.appendChild(sidebar);
@@ -7208,7 +7251,7 @@ ${tr("dap.export.open_settings_hint")}`, icon: "error" });
           if (value) ensureHandRig(settings);
           else setHandRigVisibility(settings);
           persist();
-          content2.innerHTML = "";
+          content2.replaceChildren();
           renderHands();
         }
       );
@@ -7249,7 +7292,7 @@ ${tr("dap.export.open_settings_hint")}`, icon: "error" });
           deleteHandRig(settings);
           settings.handRenderingEnabled = false;
           persist();
-          content2.innerHTML = "";
+          content2.replaceChildren();
           renderHands();
         });
       }, true);
@@ -7317,7 +7360,7 @@ ${tr("dap.export.open_settings_hint")}`, icon: "error" });
             settings.selectedAnimationUuids = checkbox.checked ? [.../* @__PURE__ */ new Set([...settings.selectedAnimationUuids, animation.uuid])] : settings.selectedAnimationUuids.filter((uuid) => uuid !== animation.uuid);
             if (!settings.selectedAnimationUuids.includes(settings.defaultAnimationUuid)) settings.defaultAnimationUuid = settings.selectedAnimationUuids[0] ?? "";
             persist();
-            content2.innerHTML = "";
+            content2.replaceChildren();
             renderAnimations();
           };
           row.appendChild(checkbox);
@@ -7345,7 +7388,7 @@ ${tr("dap.export.open_settings_hint")}`, icon: "error" });
       ["folder", tr("dap.settings.page.files"), function renderFiles() {
         pageTitle(content2, tr("dap.settings.page.files"), tr("dap.settings.files_desc"));
         const rerender = () => {
-          content2.innerHTML = "";
+          content2.replaceChildren();
           renderFiles();
         };
         selectField(content2, tr("dap.export.write_mode"), settings.writeMode, [
@@ -7430,7 +7473,7 @@ ${tr("dap.export.open_settings_hint")}`, icon: "error" });
     let activePage = 0;
     const showPage = (index, render) => {
       activePage = index;
-      content2.innerHTML = "";
+      content2.replaceChildren();
       sidebarButtons.forEach((button, buttonIndex) => {
         button.style.background = buttonIndex === index ? "var(--color-selected)" : "transparent";
         button.style.borderLeft = buttonIndex === index ? "5px solid var(--color-accent)" : "5px solid transparent";
@@ -7441,7 +7484,10 @@ ${tr("dap.export.open_settings_hint")}`, icon: "error" });
     pages.forEach(([icon, title, render], index) => {
       const button = el("button");
       button.className = "dap-sidebar-button";
-      button.innerHTML = `<i class="material-icons" style="font-size:18px">${icon}</i><span>${title}</span>`;
+      const glyph = textElement("i", icon, "font-size:18px");
+      glyph.className = "material-icons";
+      button.appendChild(glyph);
+      button.appendChild(el("span", title));
       button.style.display = "flex";
       button.style.alignItems = "center";
       button.style.gap = "9px";
@@ -7465,22 +7511,24 @@ ${tr("dap.export.open_settings_hint")}`, icon: "error" });
       sidebarButtons.push(button);
       sidebar.appendChild(button);
     });
-    const footer = el("div");
-    footer.style.padding = "10px 18px";
-    footer.style.borderTop = "1px solid var(--color-border)";
-    footer.style.display = "flex";
-    footer.style.justifyContent = "space-between";
-    footer.appendChild(el("span", tr("dap.settings.saved_hint")));
-    const close = el("button", tr("dap.settings.close"));
-    close.style.minWidth = "96px";
-    close.style.height = "38px";
-    close.style.borderRadius = "0";
-    close.onclick = disposeProjectSettingsDialog;
-    footer.appendChild(close);
-    shell.appendChild(footer);
-    overlay.appendChild(shell);
-    document.body.appendChild(overlay);
+    shell.appendChild(textElement(
+      "div",
+      tr("dap.settings.saved_hint"),
+      "padding:10px 12px 0;border-top:1px solid var(--color-border)"
+    ));
     showPage(0, pages[0][2]);
+    const dialog = new Dialog("dap_project_settings", {
+      title: tr("dap.settings.title"),
+      width: 900,
+      lines: [shell],
+      buttons: [tr("dap.settings.close")],
+      cancel_on_click_outside: false,
+      onClose: () => {
+        if (settingsDialog === dialog) settingsDialog = null;
+      }
+    });
+    settingsDialog = dialog;
+    dialog.show();
   }
 
   // src/plugin.ts
