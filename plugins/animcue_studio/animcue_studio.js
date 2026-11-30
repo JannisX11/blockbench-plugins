@@ -795,13 +795,35 @@ const PalBridge = (() => {
         return bridge ? bridge.getDefaultTexture() : null;
     }
 
+    function parseAxis(value, fallback = 0) {
+        if (typeof value === 'number') return Number.isFinite(value) ? value : fallback;
+        if (typeof value === 'string') {
+            const trimmed = value.trim();
+            if (!trimmed) return fallback;
+            const n = Number(trimmed);
+            return Number.isFinite(n) ? n : trimmed;
+        }
+        return fallback;
+    }
+
+    function negateAxis(value) {
+        if (typeof value === 'number') return cleanZero(-value);
+        if (typeof value === 'string') {
+            const trimmed = value.trim();
+            if (trimmed.startsWith('-(') && trimmed.endsWith(')')) return trimmed.slice(2, -1).trim();
+            return `-(${trimmed})`;
+        }
+        return 0;
+    }
+
     function mirrorVec3(vec, channel) {
-        const out = [Number(vec[0]) || 0, Number(vec[1]) || 0, Number(vec[2]) || 0];
+        const fb = channel === 'scale' ? 1 : 0;
+        const out = [parseAxis(vec[0], fb), parseAxis(vec[1], fb), parseAxis(vec[2], fb)];
         if (channel === 'rotation' || channel === 'bend') {
-            out[0] = cleanZero(-out[0]);
-            out[1] = cleanZero(-out[1]);
+            out[0] = negateAxis(out[0]);
+            out[1] = negateAxis(out[1]);
         } else if (channel === 'position') {
-            out[0] = cleanZero(-out[0]);
+            out[0] = negateAxis(out[0]);
         }
         return out;
     }
@@ -812,12 +834,13 @@ const PalBridge = (() => {
 
     function mapCurveVec3(curve, transform) {
         if (Array.isArray(curve)) return transform(curve);
-        if (typeof curve === 'number') return transform([curve, 0, 0]);
+        if (typeof curve === 'number' || typeof curve === 'string') return transform([curve, 0, 0]);
         if (!curve || typeof curve !== 'object') return curve;
-        if (Object.hasOwn(curve, 'pre') || Object.hasOwn(curve, 'post')) {
+        if (Object.hasOwn(curve, 'pre') || Object.hasOwn(curve, 'post') || Object.hasOwn(curve, 'vector')) {
             const out = {};
             if (curve.pre !== undefined) out.pre = mapCurveVec3(curve.pre, transform);
             if (curve.post !== undefined) out.post = mapCurveVec3(curve.post, transform);
+            else if (curve.vector !== undefined) out.post = mapCurveVec3(curve.vector, transform);
             if (curve.lerp_mode !== undefined) out.lerp_mode = curve.lerp_mode;
             return out;
         }
@@ -847,7 +870,10 @@ const PalBridge = (() => {
             const base = name.slice(0, -HELPER_SUFFIX.length);
             const bendCurve = mapCurveVec3(track.rotation, v => {
                 const mirrored = mirrorVec3(v, 'bend');
-                if (Math.abs(mirrored[1]) > 1e-6 || Math.abs(mirrored[2]) > 1e-6) needsMoreRotation = true;
+                if (typeof mirrored[1] === 'string' || Math.abs(mirrored[1]) > 1e-6
+                    || typeof mirrored[2] === 'string' || Math.abs(mirrored[2]) > 1e-6) {
+                    needsMoreRotation = true;
+                }
                 return mirrored;
             });
             out[base] = out[base] || {};
@@ -2080,6 +2106,20 @@ const AdaptiveConfig = (() => {
         }
     }
 
+    function looksLikeMolang(str) {
+        if (typeof str !== 'string') return false;
+        const s = str.trim();
+        if (!s) return false;
+        const lower = s.toLowerCase();
+        if (lower.startsWith('molang:') || lower.startsWith('q.') || lower.startsWith('query.')
+            || lower.startsWith('v.') || lower.startsWith('variable.') || lower.startsWith('t.')
+            || lower.startsWith('temp.') || lower.startsWith('c.') || lower.startsWith('context.')
+            || lower.startsWith('math.')) {
+            return true;
+        }
+        return /[()?*\/+=<>!&|;]/.test(s);
+    }
+
     function parseWeightSpec(raw, fallback = 1.0) {
         if (raw === undefined || raw === null || raw === '') return fallback;
         if (typeof raw === 'number') {
@@ -2096,16 +2136,26 @@ const AdaptiveConfig = (() => {
             if (!trimmed.includes(':') && Number.isFinite(Number(trimmed))) {
                 return round6(Number(trimmed));
             }
+            if (looksLikeMolang(trimmed)) {
+                return trimmed;
+            }
             const out = {};
             for (const pair of trimmed.split(',')) {
                 const parts = pair.split(':').map(s => s.trim());
                 if (parts.length !== 2) throw new Error(Locale.t('err_weight_curve_format'));
                 const t = Number(parts[0]);
-                const v = Number(parts[1]);
-                if (!Number.isFinite(t) || t < 0 || !Number.isFinite(v)) {
+                const vRaw = parts[1];
+                const v = Number(vRaw);
+                if (!Number.isFinite(t) || t < 0) {
                     throw new Error(Locale.t('err_weight_curve_format'));
                 }
-                out[formatSec(t)] = round6(v);
+                if (Number.isFinite(v)) {
+                    out[formatSec(t)] = round6(v);
+                } else if (looksLikeMolang(vRaw)) {
+                    out[formatSec(t)] = vRaw;
+                } else {
+                    throw new Error(Locale.t('err_weight_curve_format'));
+                }
             }
             return Object.keys(out).length ? out : fallback;
         }
@@ -2113,11 +2163,18 @@ const AdaptiveConfig = (() => {
             const out = {};
             for (const [k, v] of Object.entries(raw)) {
                 const t = Number(k);
-                const val = typeof v === 'object' && v !== null ? Number(v.post ?? v.pre) : Number(v);
-                if (!Number.isFinite(t) || t < 0 || !Number.isFinite(val)) {
+                const inner = typeof v === 'object' && v !== null ? (v.post ?? v.pre) : v;
+                const val = Number(inner);
+                if (!Number.isFinite(t) || t < 0) {
                     throw new Error(Locale.t('err_weight_curve_format'));
                 }
-                out[formatSec(t)] = round6(val);
+                if (Number.isFinite(val)) {
+                    out[formatSec(t)] = round6(val);
+                } else if (typeof inner === 'string' && looksLikeMolang(inner)) {
+                    out[formatSec(t)] = inner.trim();
+                } else {
+                    throw new Error(Locale.t('err_weight_curve_format'));
+                }
             }
             return Object.keys(out).length ? out : fallback;
         }
@@ -2126,6 +2183,7 @@ const AdaptiveConfig = (() => {
 
     function formatWeightSpec(weight) {
         if (typeof weight === 'number') return String(weight);
+        if (typeof weight === 'string') return weight;
         if (weight && typeof weight === 'object') {
             return Object.entries(weight)
                 .sort((a, b) => Number(a[0]) - Number(b[0]))
@@ -3464,19 +3522,53 @@ const InteractionCodec = (() => {
 
     function vector3(values, channel) {
         if (!Array.isArray(values)) {
-            const n = numericComponent(values);
+            const n = curveComponent(values);
             // AnimCue AnimationCurve expands scalar to (n,n,n), so bend must ALWAYS be [n, 0, 0] to avoid Y/Z pollution.
             return channel === 'bend' ? [n, 0, 0] : [n, n, n];
         }
         if (values.length !== 3) throw new Error(Locale.t('err_vector_length'));
-        return values.map(numericComponent);
+        return values.map(curveComponent);
     }
 
-    function numericComponent(value) {
-        if ((typeof value === 'number' || (typeof value === 'string' && value.trim())) && Number.isFinite(Number(value))) {
-            return Number(value);
+    function curveComponent(value) {
+        if (typeof value === 'number') {
+            if (Number.isFinite(value)) return value === 0 ? 0 : value;
+            throw new Error(Locale.t('err_numeric_required'));
+        }
+        if (typeof value === 'string') {
+            const trimmed = value.trim();
+            if (!trimmed) throw new Error(Locale.t('err_numeric_required'));
+            const n = Number(trimmed);
+            return Number.isFinite(n) ? (n === 0 ? 0 : n) : trimmed;
         }
         throw new Error(Locale.t('err_numeric_required'));
+    }
+
+    function negateComponent(value) {
+        if (typeof value === 'number') return cleanSign(-value);
+        if (typeof value === 'string') {
+            const trimmed = value.trim();
+            if (trimmed.startsWith('-(') && trimmed.endsWith(')')) return trimmed.slice(2, -1).trim();
+            return `-(${trimmed})`;
+        }
+        return 0;
+    }
+
+    function optionalExprOrNumber(value) {
+        if (value === undefined || value === null || value === '') return undefined;
+        if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+        if (typeof value === 'string') {
+            const trimmed = value.trim();
+            if (!trimmed) return undefined;
+            const n = Number(trimmed);
+            return Number.isFinite(n) ? n : trimmed;
+        }
+        return undefined;
+    }
+
+    function optionalOffset3(value) {
+        if (!Array.isArray(value) || value.length !== 3) return undefined;
+        return value.map(v => optionalExprOrNumber(v) ?? 0);
     }
 
     function maxEffectTime(section) {
@@ -3527,12 +3619,25 @@ const InteractionCodec = (() => {
                 const effect = String(dp?.effect ?? kf?.effect ?? '').trim();
                 if (!effect) continue;
                 const locator = String(dp?.locator ?? kf?.locator ?? '').trim();
-                const script = kf.channel === 'particle'
-                    ? String(dp?.script ?? dp?.pre_effect_script ?? kf?.script ?? kf?.pre_effect_script ?? '').trim()
-                    : '';
+                const script = String(dp?.script ?? dp?.pre_effect_script ?? kf?.script ?? kf?.pre_effect_script ?? '').trim();
+                const condition = String(dp?.condition ?? kf?.condition ?? '').trim();
                 const entry = {effect};
                 if (locator) entry.locator = locator;
                 if (script) entry.pre_effect_script = script;
+                if (condition) entry.condition = condition;
+                if (kf.channel === 'sound') {
+                    const volume = optionalExprOrNumber(dp?.volume ?? kf?.volume);
+                    const pitch = optionalExprOrNumber(dp?.pitch ?? kf?.pitch);
+                    if (volume !== undefined) entry.volume = volume;
+                    if (pitch !== undefined) entry.pitch = pitch;
+                } else if (kf.channel === 'particle') {
+                    const count = optionalExprOrNumber(dp?.count ?? kf?.count);
+                    const speed = optionalExprOrNumber(dp?.speed ?? kf?.speed);
+                    const offset = optionalOffset3(dp?.offset ?? kf?.offset);
+                    if (count !== undefined) entry.count = count;
+                    if (speed !== undefined) entry.speed = speed;
+                    if (offset !== undefined) entry.offset = offset;
+                }
                 const role = String(dp?.animcue_role ?? kf?.animcue_role ?? '').trim();
                 const target = role && roleSet.has(role) ? getRoleBucket(role) : buckets.primary;
                 if (target !== buckets.primary) hasParticipantEffects = true;
@@ -3701,16 +3806,25 @@ const InteractionCodec = (() => {
         const fallback = channel === 'scale' ? 1 : 0;
         const flip = (x, y, z) => {
             if (!fromBedrock) return {x, y, z};
-            if (channel === 'position') return {x: cleanSign(-x), y, z};
-            if (channel === 'rotation') return {x: cleanSign(-x), y: cleanSign(-y), z};
+            if (channel === 'position') return {x: negateComponent(x), y, z};
+            if (channel === 'rotation') return {x: negateComponent(x), y: negateComponent(y), z};
             return {x, y, z};
+        };
+        const axisVal = raw => {
+            if (typeof raw === 'number') return Number.isFinite(raw) ? raw : fallback;
+            if (typeof raw === 'string') {
+                const trimmed = raw.trim();
+                if (!trimmed) return fallback;
+                const n = Number(trimmed);
+                return Number.isFinite(n) ? n : trimmed;
+            }
+            return fallback;
         };
         const toPoint = raw => {
             if (Array.isArray(raw)) {
-                return flip(Number(raw[0]) || 0, Number(raw[1]) || 0, Number(raw[2]) || 0);
+                return flip(axisVal(raw[0]), axisVal(raw[1]), axisVal(raw[2]));
             }
-            const n = Number(raw);
-            const v = Number.isFinite(n) ? n : fallback;
+            const v = axisVal(raw);
             return channel === 'bend' ? {x: v, y: 0, z: 0} : flip(v, v, v);
         };
         const parseFrame = (time, frame) => {
@@ -3819,22 +3933,42 @@ const InteractionCodec = (() => {
         return addEffectKeyframe(clip, time, 'timeline', {script: clean});
     }
 
-    function soundPoint(effect, locator = '', role = '') {
+    function soundPoint(effect, locator = '', role = '', extra = null) {
         const clean = String(effect || '').trim();
         if (!clean) return null;
         const point = {effect: clean};
         if (locator) point.locator = String(locator);
         if (role) point.animcue_role = String(role);
+        if (extra && typeof extra === 'object') {
+            const volume = optionalExprOrNumber(extra.volume);
+            const pitch = optionalExprOrNumber(extra.pitch);
+            const condition = String(extra.condition || '').trim();
+            const script = String(extra.pre_effect_script || extra.script || '').trim();
+            if (volume !== undefined) point.volume = volume;
+            if (pitch !== undefined) point.pitch = pitch;
+            if (condition) point.condition = condition;
+            if (script) point.pre_effect_script = script;
+        }
         return point;
     }
 
-    function particlePoint(effect, locator = '', script = '', role = '') {
+    function particlePoint(effect, locator = '', script = '', role = '', extra = null) {
         const clean = String(effect || '').trim();
         if (!clean) return null;
         const point = {effect: clean};
         if (locator) point.locator = String(locator);
         if (script) point.script = String(script);
         if (role) point.animcue_role = String(role);
+        if (extra && typeof extra === 'object') {
+            const count = optionalExprOrNumber(extra.count);
+            const speed = optionalExprOrNumber(extra.speed);
+            const offset = optionalOffset3(extra.offset);
+            const condition = String(extra.condition || '').trim();
+            if (count !== undefined) point.count = count;
+            if (speed !== undefined) point.speed = speed;
+            if (offset !== undefined) point.offset = offset;
+            if (condition) point.condition = condition;
+        }
         return point;
     }
 
@@ -3854,7 +3988,7 @@ const InteractionCodec = (() => {
             if (!Number.isFinite(sec) || sec < 0) continue;
             const points = collectEffectPoints(payload, item => {
                 if (typeof item === 'string') return soundPoint(item, '', role);
-                if (item && typeof item === 'object' && item.effect) return soundPoint(item.effect, item.locator || '', role);
+                if (item && typeof item === 'object' && item.effect) return soundPoint(item.effect, item.locator || '', role, item);
                 return null;
             });
             if (points.length) addEffectKeyframe(clip, sec, 'sound', points);
@@ -3865,7 +3999,7 @@ const InteractionCodec = (() => {
             const points = collectEffectPoints(payload, item => {
                 if (typeof item === 'string') return particlePoint(item, '', '', role);
                 if (item && typeof item === 'object' && item.effect) {
-                    return particlePoint(item.effect, item.locator || '', item.pre_effect_script || item.script || '', role);
+                    return particlePoint(item.effect, item.locator || '', item.pre_effect_script || item.script || '', role, item);
                 }
                 return null;
             });
@@ -6302,7 +6436,7 @@ Plugin.register('animcue_studio', {
     description: 'Animate multiple models and a scene camera on one Blockbench timeline, with PAL / MoreRotation bend support.',
     icon: 'icon.png',
     tags: ['Minecraft: Java Edition', 'Animation', 'Tools'],
-    version: '0.5.0',
+    version: '0.6.0',
     min_version: '5.0.0',
     variant: 'both',
     await_loading: true,
