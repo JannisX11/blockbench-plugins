@@ -2,10 +2,10 @@
 	"particlecue_studio": {
 		"title": "ParticleCue Studio",
 		"author": "kltyton",
-		"description": "Unified Blockbench particle authoring for Snowstorm/Bedrock, LumenFX JSON, Unity/Niagara overrides, Photon .fx, and KBR 3D particles with portable project sharing and AnimCue/PAL integration.",
+		"description": "Unified Blockbench particle authoring for Snowstorm/Bedrock, LumenFX JSON, Effekseer (.efkefc/.efk), Unity/Niagara (.uasset), Vibrant Visuals (.texture_set.json), Photon .fx, and KBR 3D particles with live MC resourcepack sync and AnimCue/PAL integration.",
 		"icon": "icon.png",
 		"tags": ["Minecraft: Java Edition", "Minecraft: Bedrock Edition", "Animation"],
-		"version": "1.0.1",
+		"version": "1.1.0",
 		"min_version": "5.0.0",
 		"variant": "desktop",
 		"await_loading": true,
