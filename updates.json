@@ -530,9 +530,9 @@
     "updated": 1765964433931
   },
   "hytale_plugin": {
-    "version": "0.11.0",
+    "version": "0.12.0",
     "created": 1766421748990,
-    "updated": 1791577717892
+    "updated": 1796340200172
   },
   "texture_downscaler": {
     "version": "1.0.0",
@@ -720,9 +720,9 @@
     "updated": 1790955314224
   },
   "display_anim_preview": {
-    "version": "1.0.0",
+    "version": "1.1.2",
     "created": 1791042659876,
-    "updated": 1791042659876
+    "updated": 1796249940187
   },
   "palette_swap": {
     "version": "2.2.0",
@@ -753,5 +753,20 @@
     "version": "1.0.0",
     "created": 1793134475452,
     "updated": 1793134475452
+  },
+  "utility_engine": {
+    "version": "1.0.3",
+    "created": 1795991292624,
+    "updated": 1795991292624
+  },
+  "armor_trim_editor": {
+    "version": "1.1.0",
+    "created": 1796250691978,
+    "updated": 1796250691978
+  },
+  "animated_reference_models": {
+    "version": "1.0.0",
+    "created": 1796253112463,
+    "updated": 1796253112463
   }
 }

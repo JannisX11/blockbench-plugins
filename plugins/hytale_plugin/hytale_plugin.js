@@ -1883,9 +1883,11 @@ For Hytale, the first cube inside a group qualifies as directly connected if it 
               break;
             }
           }
+          let pos1 = group ? group.origin.slice() : [0, 0, 0];
           base_quad.extend({
-            from: [-size[0] / 2, 0, -size[2] / 2],
-            to: [size[0] / 2, size[1], size[2] / 2]
+            from: [pos1[0] - size[0] / 2, pos1[1], pos1[2] - size[2] / 2],
+            to: [pos1[0] + size[0] / 2, pos1[1] + size[1], pos1[2] + size[2] / 2],
+            origin: pos1.slice()
           });
           let fkey = Object.keys(base_quad.faces).find((fkey2) => base_quad.faces[fkey2].texture != null);
           UVEditor.getSelectedFaces(base_quad, true).replace([fkey]);
@@ -2208,7 +2210,7 @@ For Hytale, the first cube inside a group qualifies as directly connected if it 
   // package.json
   var package_default = {
     name: "hytale-blockbench-plugin",
-    version: "0.11.0",
+    version: "0.12.0",
     description: "Create models and animations for Hytale",
     main: "src/plugin.ts",
     type: "module",
@@ -4218,6 +4220,450 @@ body.hytale-uv-outline-only #uv_frame .cube_uv_face:not(.unselected)::before {
     track(action);
   }
 
+  // src/group_rotation.ts
+  function isTransformNode(node) {
+    return node instanceof Group || node instanceof OutlinerElement && "origin" in node;
+  }
+  var rotationAffectsChildren = true;
+  function setupGroupRotation() {
+    let toggle = new Toggle("hytale_rotation_affects_children", {
+      name: "Rotation Affects Children",
+      description: "When enabled, children follow the rotation of the parent group. When disabled, only the group rotates while children stay in place.",
+      icon: "link",
+      category: "edit",
+      condition: {
+        formats: FORMAT_IDS,
+        modes: ["edit"],
+        method: () => {
+          let group = Group.first_selected;
+          return !!(group && group.children.length > 0);
+        }
+      },
+      default: true,
+      onChange(value) {
+        rotationAffectsChildren = value;
+        toggle.setIcon(value ? "link" : "link_off");
+      }
+    });
+    let rsItem = BarItems.rotation_space;
+    if (rsItem) {
+      for (let toolbar of Object.values(Toolbars)) {
+        let index = toolbar.children.indexOf(rsItem);
+        if (index !== -1) {
+          toolbar.add(toggle, index + 1);
+          break;
+        }
+      }
+    }
+    Toolbars.element_rotation?.add(toggle);
+    let rotateSnapshots = null;
+    let cumulativeAngle = 0;
+    function getTopSelectedGroups() {
+      return Group.multi_selected.filter((g) => !(g.parent instanceof Group && g.parent.selected));
+    }
+    function canCounterRotate() {
+      if (!isHytaleFormat() || Modes.id !== "edit" || !Format.bone_rig || rotationAffectsChildren) return false;
+      let group = Group.first_selected;
+      return !!(group && group.children.length > 0);
+    }
+    function quatFromRotation(rotation) {
+      return new THREE.Quaternion().setFromEuler(new THREE.Euler(
+        Math.degToRad(rotation[0]),
+        Math.degToRad(rotation[1]),
+        Math.degToRad(rotation[2]),
+        "ZYX"
+      ));
+    }
+    function applyCounterRotation(groups, axisNumber, totalAngle) {
+      let elementsToUpdate = [];
+      let axis = new THREE.Vector3();
+      axis.setComponent(axisNumber, 1);
+      let delta = new THREE.Quaternion().setFromAxisAngle(axis, Math.degToRad(totalAngle));
+      for (let group of groups) {
+        let snap = rotateSnapshots?.get(group.uuid);
+        if (!snap) continue;
+        let newQuat;
+        if (snap.spaceMode === "local") {
+          newQuat = snap.initialQuat.clone().multiply(delta);
+        } else if (snap.spaceMode === "global") {
+          let p = snap.parentWorldQuat;
+          let localDelta = new THREE.Quaternion().multiplyQuaternions(p.clone().invert(), delta).multiply(p);
+          newQuat = new THREE.Quaternion().multiplyQuaternions(localDelta, snap.initialQuat);
+        } else {
+          newQuat = new THREE.Quaternion().multiplyQuaternions(delta, snap.initialQuat);
+        }
+        let e = new THREE.Euler().setFromQuaternion(newQuat, "ZYX");
+        group.rotation[0] = Math.radToDeg(e.x);
+        group.rotation[1] = Math.radToDeg(e.y);
+        group.rotation[2] = Math.radToDeg(e.z);
+        counterRotateChildren(group, snap, elementsToUpdate);
+      }
+      return elementsToUpdate;
+    }
+    function counterRotateChildren(group, snap, elementsToUpdate) {
+      let dQ = quatFromRotation(group.rotation).invert().multiply(snap.initialQuat);
+      let groupOrigin = new THREE.Vector3(...group.origin);
+      for (let child of group.children.filter(isTransformNode)) {
+        let cs = snap.children.get(child.uuid);
+        if (!cs) continue;
+        let offset = new THREE.Vector3(...cs.origin).sub(groupOrigin).applyQuaternion(dQ);
+        let newOrigin = groupOrigin.clone().add(offset);
+        child.origin[0] = newOrigin.x;
+        child.origin[1] = newOrigin.y;
+        child.origin[2] = newOrigin.z;
+        if (cs.rotation) {
+          let cq = quatFromRotation(cs.rotation).premultiply(dQ);
+          let ce = new THREE.Euler().setFromQuaternion(cq, "ZYX");
+          child.rotation[0] = Math.radToDeg(ce.x);
+          child.rotation[1] = Math.radToDeg(ce.y);
+          child.rotation[2] = Math.radToDeg(ce.z);
+        }
+        let od = [newOrigin.x - cs.origin[0], newOrigin.y - cs.origin[1], newOrigin.z - cs.origin[2]];
+        if (child instanceof Cube && cs.from && cs.to) {
+          for (let i = 0; i < 3; i++) {
+            child.from[i] = cs.from[i] + od[i];
+            child.to[i] = cs.to[i] + od[i];
+          }
+        }
+        if (child instanceof Group) {
+          child.forEachChild((desc) => {
+            let ds = snap.descendants.get(desc.uuid);
+            if (!ds || !isTransformNode(desc)) return;
+            for (let i = 0; i < 3; i++) desc.origin[i] = ds.origin[i] + od[i];
+            if (desc instanceof Cube && ds.from && ds.to) {
+              for (let i = 0; i < 3; i++) {
+                desc.from[i] = ds.from[i] + od[i];
+                desc.to[i] = ds.to[i] + od[i];
+              }
+            }
+          });
+        }
+        if (child instanceof OutlinerElement) elementsToUpdate.push(child);
+        if (child instanceof Group) {
+          child.forEachChild((el) => {
+            if (el instanceof OutlinerElement) elementsToUpdate.push(el);
+          }, OutlinerElement);
+        }
+      }
+    }
+    function refreshView(elements) {
+      Canvas.updateAllBones();
+      Canvas.updateView({
+        elements,
+        element_aspects: { geometry: true, transform: true }
+      });
+    }
+    function snapshotAndInitEdit(groups, spaceMode) {
+      rotateSnapshots = /* @__PURE__ */ new Map();
+      let elements = [];
+      let allGroups = [...groups];
+      for (let group of groups) {
+        let childSnaps = /* @__PURE__ */ new Map();
+        let descendantSnaps = /* @__PURE__ */ new Map();
+        for (let child of group.children.filter(isTransformNode)) {
+          childSnaps.set(child.uuid, {
+            origin: [...child.origin],
+            rotation: child.rotation ? [...child.rotation] : void 0,
+            from: child instanceof Cube ? [...child.from] : void 0,
+            to: child instanceof Cube ? [...child.to] : void 0
+          });
+          if (child instanceof OutlinerElement) elements.push(child);
+          if (child instanceof Group) {
+            allGroups.push(child);
+            child.forEachChild((el) => {
+              if (!isTransformNode(el)) return;
+              if (el instanceof OutlinerElement) elements.push(el);
+              if (el instanceof Group) allGroups.push(el);
+              descendantSnaps.set(el.uuid, {
+                origin: [...el.origin],
+                from: el instanceof Cube ? [...el.from] : void 0,
+                to: el instanceof Cube ? [...el.to] : void 0
+              });
+            });
+          }
+        }
+        let parentWorldQuat = new THREE.Quaternion();
+        if (group.parent instanceof Group && group.parent.mesh) {
+          parentWorldQuat.setFromRotationMatrix(
+            new THREE.Matrix4().extractRotation(group.parent.mesh.matrixWorld)
+          );
+        }
+        rotateSnapshots.set(group.uuid, {
+          initialQuat: quatFromRotation(group.rotation),
+          parentWorldQuat,
+          spaceMode,
+          children: childSnaps,
+          descendants: descendantSnaps
+        });
+      }
+      Undo.initEdit({ elements, groups: allGroups });
+    }
+    let module = new TransformerModule("hytale_group_rotate", {
+      priority: 2,
+      condition: () => Toolbox.selected?.id === "rotate_tool" && canCounterRotate(),
+      updateGizmo() {
+        if (!Transformer.visible) return;
+        let group = Group.first_selected;
+        if (!group || !group.mesh) {
+          Transformer.detach();
+          return;
+        }
+        Transformer.rotation_object = group;
+        group.mesh.getWorldPosition(Transformer.position);
+        Transformer.position.sub(Canvas.scene.position);
+        let space = getEditTransformSpace();
+        if (typeof space === "number" && space >= 2) {
+          Transformer.rotation_ref = group.mesh;
+        } else if (space instanceof OutlinerNode && isTransformNode(space) && space.getTypeBehavior("parent")) {
+          Transformer.rotation_ref = space.mesh;
+        } else {
+          Transformer.rotation_ref = null;
+        }
+      },
+      calculateOffset(context) {
+        let snap = getRotationInterval(context.event);
+        let angle = context.angle ?? 0;
+        angle = Math.round(angle / snap) * snap;
+        if (Math.abs(angle) > 300) angle = angle > 0 ? -snap : snap;
+        return angle;
+      },
+      onStart() {
+        cumulativeAngle = 0;
+        let groups = getTopSelectedGroups();
+        let space = getEditTransformSpace();
+        let spaceMode;
+        if (typeof space === "number" && space >= 2) spaceMode = "local";
+        else if (space instanceof OutlinerNode) spaceMode = "bone";
+        else spaceMode = "global";
+        snapshotAndInitEdit(groups, spaceMode);
+      },
+      onMove(context) {
+        let { axis_number, value } = context;
+        let difference = value - (this.previous_value ?? value);
+        if (difference > 180) difference -= 360;
+        if (difference < -180) difference += 360;
+        cumulativeAngle += difference;
+        let groups = getTopSelectedGroups();
+        let elementsToUpdate = applyCounterRotation(groups, axis_number, cumulativeAngle);
+        Blockbench.setCursorTooltip(trimFloatNumber(cumulativeAngle));
+        refreshView(elementsToUpdate);
+        updateSelection();
+      },
+      onEnd(context) {
+        rotateSnapshots = null;
+        if (context.has_changed && context.keep_changes) {
+          Undo.finishEdit("Rotate group");
+        }
+        updateSelection();
+      },
+      onCancel() {
+        rotateSnapshots = null;
+        Undo.cancelEdit(true);
+      }
+    });
+    let sliders = ["slider_rotation_x", "slider_rotation_y", "slider_rotation_z"].map((id) => BarItems[id]);
+    let originals = sliders.map(({ onBefore, change, onAfter }) => ({ onBefore, change, onAfter }));
+    sliders.forEach((slider, i) => {
+      let original = originals[i];
+      slider.onBefore = function() {
+        if (!canCounterRotate()) return original.onBefore?.call(this);
+        snapshotAndInitEdit(getTopSelectedGroups(), "local");
+      };
+      slider.change = function(modify) {
+        original.change.call(this, modify);
+        if (!rotateSnapshots) return;
+        let elementsToUpdate = [];
+        for (let group of getTopSelectedGroups()) {
+          let snap = rotateSnapshots.get(group.uuid);
+          if (snap) counterRotateChildren(group, snap, elementsToUpdate);
+        }
+        refreshView(elementsToUpdate);
+      };
+      slider.onAfter = function(difference) {
+        original.onAfter?.call(this, difference);
+        rotateSnapshots = null;
+      };
+    });
+    track(toggle, {
+      delete() {
+        module.delete();
+        sliders.forEach((slider, i) => Object.assign(slider, originals[i]));
+      }
+    });
+  }
+
+  // src/rotation_gizmo.ts
+  var ARC_STEP = 5;
+  var ARC_MAX_SEGMENTS = 360 / ARC_STEP;
+  var TICK_MIN_INTERVAL = 5;
+  var TICK_RADIUS = [1.06, 1.16];
+  var FILL_OPACITY = 0.25;
+  var RENDER_ORDER = 1e3;
+  function setupRotationGizmo() {
+    let rotateGizmo = Transformer.children.find((child) => {
+      return "handleGizmos" in child && "XYZE" in child.handleGizmos;
+    });
+    if (!rotateGizmo) return;
+    function overlayMaterial(material) {
+      material.depthTest = false;
+      material.depthWrite = false;
+      material.transparent = true;
+      return material;
+    }
+    function circlePoints(radius, segments) {
+      let points = [];
+      for (let i = 0; i < segments; i++) {
+        let a = i / segments * Math.PI * 2;
+        points.push(Math.cos(a) * radius, Math.sin(a) * radius, 0);
+      }
+      return points;
+    }
+    let lineMaterial = overlayMaterial(new THREE.LineBasicMaterial());
+    let fillMaterial = overlayMaterial(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, opacity: FILL_OPACITY }));
+    let ringGeometry = new THREE.BufferGeometry();
+    ringGeometry.setAttribute("position", new THREE.Float32BufferAttribute(circlePoints(1, 64), 3));
+    let ring = new THREE.LineLoop(ringGeometry, lineMaterial);
+    let arcGeometry = new THREE.BufferGeometry();
+    arcGeometry.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array((ARC_MAX_SEGMENTS + 2) * 3), 3));
+    let arcIndex = [];
+    for (let i = 1; i <= ARC_MAX_SEGMENTS; i++) arcIndex.push(0, i, i + 1);
+    arcGeometry.setIndex(arcIndex);
+    let arc = new THREE.Mesh(arcGeometry, fillMaterial);
+    let diskGeometry = new THREE.BufferGeometry();
+    diskGeometry.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, ...circlePoints(1, 64)], 3));
+    let diskIndex = [];
+    for (let i = 1; i <= 64; i++) diskIndex.push(0, i, i % 64 + 1);
+    diskGeometry.setIndex(diskIndex);
+    let disk = new THREE.Mesh(diskGeometry, fillMaterial);
+    let spokesGeometry = new THREE.BufferGeometry();
+    spokesGeometry.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0], 3));
+    let spokes = new THREE.LineSegments(spokesGeometry, lineMaterial);
+    let ticksGeometry = new THREE.BufferGeometry();
+    let tickMaterial = overlayMaterial(new THREE.LineBasicMaterial({ color: 16777215 }));
+    let ticks = new THREE.LineSegments(ticksGeometry, tickMaterial);
+    let tickInterval = 0;
+    let overlay = new THREE.Object3D();
+    overlay.add(disk, arc, ring, spokes, ticks);
+    overlay.children.forEach((child) => child.renderOrder = RENDER_ORDER);
+    overlay.visible = false;
+    rotateGizmo.add(overlay);
+    let drag = null;
+    function isActive() {
+      return isHytaleFormat() && Modes.edit && Toolbox.selected.transformerMode === "rotate";
+    }
+    function setTicks(interval) {
+      if (interval === tickInterval) return;
+      tickInterval = interval;
+      let points = [];
+      for (let a = 0; a < 360 - 1e-6; a += interval) {
+        let cos = Math.cos(Math.degToRad(a)), sin = Math.sin(Math.degToRad(a));
+        points.push(cos * TICK_RADIUS[0], sin * TICK_RADIUS[0], 0, cos * TICK_RADIUS[1], sin * TICK_RADIUS[1], 0);
+      }
+      ticksGeometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+    }
+    function setArc(angle) {
+      let turns = Math.floor(Math.abs(angle) / 360);
+      let remainder = Math.sign(angle) * (Math.abs(angle) % 360);
+      let segments = Math.max(1, Math.ceil(Math.abs(remainder) / ARC_STEP));
+      let positions = arcGeometry.getAttribute("position");
+      positions.setXYZ(0, 0, 0, 0);
+      for (let i = 0; i <= segments; i++) {
+        let a = Math.degToRad(remainder * i / segments);
+        positions.setXYZ(i + 1, Math.cos(a), Math.sin(a), 0);
+      }
+      positions.needsUpdate = true;
+      arcGeometry.setDrawRange(0, segments * 3);
+      disk.visible = turns > 0;
+      let spokePositions = spokesGeometry.getAttribute("position");
+      spokePositions.setXYZ(3, Math.cos(Math.degToRad(angle)), Math.sin(Math.degToRad(angle)), 0);
+      spokePositions.needsUpdate = true;
+    }
+    function getBasis(axis, frozenQuat, startAngle) {
+      let a = Math.degToRad(startAngle);
+      let start, normal;
+      if (axis === "E") {
+        let planeQuat = frozenQuat.clone().multiply(rotateGizmo.activePlane.quaternion);
+        start = new THREE.Vector3(Math.cos(a), Math.sin(a), 0).applyQuaternion(planeQuat);
+        normal = new THREE.Vector3(0, 0, 1).applyQuaternion(planeQuat);
+      } else {
+        start = {
+          X: new THREE.Vector3(0, Math.cos(a), Math.sin(a)),
+          Y: new THREE.Vector3(Math.sin(a), 0, Math.cos(a)),
+          Z: new THREE.Vector3(Math.cos(a), Math.sin(a), 0)
+        }[axis].applyQuaternion(frozenQuat);
+        normal = new THREE.Vector3().setComponent("XYZ".indexOf(axis), 1).applyQuaternion(frozenQuat);
+      }
+      let side = normal.clone().cross(start);
+      return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(start, side, normal));
+    }
+    function show(axis) {
+      lineMaterial.color.copy(axis === "E" ? gizmo_colors.outline : gizmo_colors["rgb"[["X", "Y", "Z"].indexOf(axis)]]);
+      fillMaterial.color.copy(lineMaterial.color);
+      overlay.scale.setScalar(axis === "E" ? 1.2 : 1);
+      overlay.visible = true;
+      rotateGizmo.handles.visible = false;
+    }
+    function hide() {
+      drag = null;
+      overlay.visible = false;
+      rotateGizmo.handles.visible = true;
+    }
+    let proto = TransformerModule.prototype;
+    let original = {
+      dispatchPointerDown: proto.dispatchPointerDown,
+      dispatchMove: proto.dispatchMove,
+      dispatchEnd: proto.dispatchEnd,
+      dispatchCancel: proto.dispatchCancel
+    };
+    proto.dispatchPointerDown = function(context) {
+      original.dispatchPointerDown.call(this, context);
+      hide();
+      let axis = Transformer.axis;
+      if (!isActive() || !["X", "Y", "Z", "E"].includes(axis)) return;
+      let frozenQuat = new THREE.Quaternion();
+      if (Transformer.rotation_ref) {
+        frozenQuat.setFromRotationMatrix(new THREE.Matrix4().extractRotation(Transformer.rotation_ref.matrixWorld));
+      }
+      drag = { axis, frozenQuat, basisQuat: null, lastValue: null, total: 0 };
+    };
+    proto.dispatchMove = function(context) {
+      original.dispatchMove.call(this, context);
+      if (!drag || this.previous_value == null || context.angle == null) return;
+      if (!drag.basisQuat) {
+        drag.basisQuat = getBasis(drag.axis, drag.frozenQuat, context.angle);
+        drag.lastValue = this.initial_value;
+        show(drag.axis);
+      }
+      let difference = this.previous_value - drag.lastValue;
+      if (difference > 180) difference -= 360;
+      if (difference < -180) difference += 360;
+      drag.total += difference;
+      drag.lastValue = this.previous_value;
+      rotateGizmo.getWorldQuaternion(overlay.quaternion).invert().multiply(drag.basisQuat);
+      setArc(drag.total);
+      let interval = getRotationInterval(context.event);
+      ticks.visible = interval >= TICK_MIN_INTERVAL;
+      if (ticks.visible) setTicks(interval);
+    };
+    proto.dispatchEnd = function(context) {
+      original.dispatchEnd.call(this, context);
+      hide();
+    };
+    proto.dispatchCancel = function(context) {
+      original.dispatchCancel.call(this, context);
+      hide();
+    };
+    track({
+      delete() {
+        hide();
+        Object.assign(proto, original);
+        rotateGizmo.remove(overlay);
+        [ringGeometry, arcGeometry, diskGeometry, spokesGeometry, ticksGeometry].forEach((g) => g.dispose());
+        [lineMaterial, fillMaterial, tickMaterial].forEach((m) => m.dispose());
+      }
+    });
+  }
+
   // src/shortcuts.ts
   function setupShortcuts() {
     const brush_tool = BarItems.brush_tool;
@@ -4296,6 +4742,79 @@ body.hytale-uv-outline-only #uv_frame .cube_uv_face:not(.unselected)::before {
     }, 250);
     trackTimeout(interval);
     track(action, on_rotate);
+    let uv_navigation_shortcut = new KeybindItem("uv_editor_navigation", {
+      // @ts-expect-error
+      condition: { modes: ["edit", "paint"] },
+      category: "navigate",
+      name: "UV Editor Navigation",
+      description: "Hold this key to navigate the UV editor"
+    });
+    track(uv_navigation_shortcut);
+    function startUVNavigate(event) {
+      if (event.repeat) return;
+      if (!uv_navigation_shortcut.keybind.isTriggered(event)) return;
+      let target = document.elementFromPoint(mouse_pos.x, mouse_pos.y);
+      if (!target || !Panels.uv.node.contains(target)) return;
+      UVEditor.total_zoom_offset = [6, 6];
+      let uv_navigation_start = structuredClone(mouse_pos);
+      let { viewport } = UVEditor.vue.$refs;
+      let margin = UVEditor.vue.getFrameMargin();
+      let margin_center = [UVEditor.vue.width / 2, UVEditor.vue.height / 2];
+      let original = [
+        viewport.scrollLeft - 5,
+        viewport.scrollTop - 5
+      ];
+      function movePointer(e2) {
+        let x = original[0] + uv_navigation_start.x - e2.clientX + UVEditor.total_zoom_offset[0];
+        let y = original[1] + uv_navigation_start.y - e2.clientY + UVEditor.total_zoom_offset[1];
+        viewport.scrollLeft = Math.snapToValues(x, [margin[0], margin_center[0]], 10);
+        viewport.scrollTop = Math.snapToValues(y, [margin[1], margin_center[1]], 10);
+        UVEditor.vue.centered_view = (viewport.scrollLeft == margin[0] || viewport.scrollLeft == margin_center[0]) && (viewport.scrollTop == margin[1] || viewport.scrollTop == margin_center[1]);
+        UVEditor.updateUVNavigator();
+      }
+      function movePointerStop(e) {
+        removeEventListeners(document, "pointermove", movePointer);
+        removeEventListeners(document, "keyup", movePointerStop);
+      }
+      addEventListeners(document, "pointermove", movePointer);
+      addEventListeners(document, "keyup", movePointerStop);
+    }
+    document.addEventListener("keydown", startUVNavigate);
+    track({ delete() {
+      document.removeEventListener("keydown", startUVNavigate);
+    } });
+    let setting_used = /* @__PURE__ */ new Set();
+    let toggle_pen_pressure = new Toggle("toggle_pen_pressure", {
+      icon: "touch_long",
+      category: "paint",
+      condition: { modes: ["paint"] },
+      name: "Toggle Pen Pressure",
+      description: "Enable or disable Pen Pressure sensitivity",
+      onChange() {
+        if (!toggle_pen_pressure.value) {
+          console.log("none");
+          setting_used.clear();
+          if (settings.brush_opacity_modifier.value == "pressure") {
+            settings.brush_opacity_modifier.set("none");
+            setting_used.add("opacity");
+          }
+          if (settings.brush_size_modifier.value == "pressure") {
+            settings.brush_size_modifier.set("none");
+            setting_used.add("size");
+          }
+        } else {
+          if (setting_used.has("opacity")) {
+            settings.brush_opacity_modifier.set("pressure");
+          }
+          if (setting_used.has("size") || !setting_used.has("opacity")) {
+            settings.brush_size_modifier.set("pressure");
+          }
+        }
+      }
+    });
+    let value = settings.brush_opacity_modifier.value == "pressure" || settings.brush_size_modifier.value == "pressure";
+    toggle_pen_pressure.set(value);
+    track(toggle_pen_pressure);
   }
 
   // src/pivot_snap.ts
@@ -4762,6 +5281,37 @@ body.hytale-uv-outline-only #uv_frame .cube_uv_face:not(.unselected)::before {
     });
   }
 
+  // src/eraser_lock_alpha.ts
+  function setupEraserLockAlpha() {
+    const painter = Painter;
+    function withoutLockAlpha(callback) {
+      const lock_alpha = painter.lock_alpha;
+      painter.lock_alpha = false;
+      try {
+        return callback();
+      } finally {
+        painter.lock_alpha = lock_alpha;
+      }
+    }
+    const brush = BarItems.eraser.brush;
+    const originalChangePixel = brush.changePixel;
+    brush.changePixel = function(...args) {
+      if (!isHytaleFormat()) return originalChangePixel.apply(this, args);
+      return withoutLockAlpha(() => originalChangePixel.apply(this, args));
+    };
+    const originalRaycast = Preview.prototype.raycast;
+    Preview.prototype.raycast = function(...args) {
+      if (!isHytaleFormat() || Toolbox.selected !== BarItems.eraser) return originalRaycast.apply(this, args);
+      return withoutLockAlpha(() => originalRaycast.apply(this, args));
+    };
+    track({
+      delete() {
+        brush.changePixel = originalChangePixel;
+        Preview.prototype.raycast = originalRaycast;
+      }
+    });
+  }
+
   // src/ui_tweaks.ts
   function setupUITweaks() {
     let setting = new Setting("hytale_sync_sidebar_width", {
@@ -4788,6 +5338,14 @@ body.hytale-uv-outline-only #uv_frame .cube_uv_face:not(.unselected)::before {
         if (previous_uv_panel_data) {
           Object.assign(Panels.uv.position_data, previous_uv_panel_data);
         }
+      }
+    }));
+    const GREEN = 2156858;
+    track(Blockbench.on("update_selection", () => {
+      if (isHytaleFormat() && Group.first_selected && Outliner.selected[0]) {
+        Canvas.outlineMaterial.color.set(GREEN);
+      } else {
+        Canvas.outlineMaterial.color.copy(gizmo_colors.outline);
       }
     }));
   }
@@ -5288,6 +5846,8 @@ body.hytale-uv-outline-only #uv_frame .cube_uv_face:not(.unselected)::before {
     onload() {
       setupFormats();
       setupElements();
+      setupGroupRotation();
+      setupRotationGizmo();
       setupPivotControl();
       setupAnimation();
       setupAnimationCodec();
@@ -5307,6 +5867,7 @@ body.hytale-uv-outline-only #uv_frame .cube_uv_face:not(.unselected)::before {
       setupShortcuts();
       setupUITweaks();
       setupPivotSnap();
+      setupEraserLockAlpha();
       let panel_setup_listener;
       function showCollectionPanel() {
         const local_storage_key = "hytale_plugin:collection_panel_setup";

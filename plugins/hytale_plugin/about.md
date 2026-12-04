@@ -17,16 +17,21 @@ Select a Hytale format from the start screen and click Create New Model to get s
 * UV Offset keyframes
 * Quaternion-based interpolation
 * Keyframe-wrapping for looping animations
+* First Person view mode with built-in player model
 
 ### Quality-of-life features that the Hytale team uses!
+* "Rotation Affects Children" option for the Rotate Tool
 * Hytale preview scene and player reference model, to use as a size reference
 * UV Cycling: Click in the UV editor multiple times to cycle between overlapping faces at that spot
 * Hold Alt while moving elements to duplicate them
+* The Eraser ignores the Lock Alpha option
 * A thicker and always visible pivot marker to ensure the pivot point is well visible. The group pivot is also shown when editing child cubes, so you always know where geometry will rotate from when animating.
 * Clear, outline-only UV editor mode to make it easier to work with overlapping UVs. Enable UV Outline Only in the settings
 * Copy-Paste with Magenta Alpha setting, to improve copy-pasting from and to Photoshop (which doesn't support copy pasting with transparency)
+* Toggle to turn on/off pen pressure
 * Toggle to lock attachments from editing, hiding them from the outliner and viewport selection
 * Reload all attachments action to quickly refresh attachment geometry from disk
+* and more...
 
 ## Usage tips
 

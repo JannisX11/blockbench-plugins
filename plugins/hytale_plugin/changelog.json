@@ -508,5 +508,29 @@
 				]
 			}
 		]
+	},
+	"0.12.0": {
+		"title": "0.12.0",
+		"date": "2026-12-03",
+		"author": "Kanno, JannisX11",
+		"categories": [
+			{
+				"title": "Features",
+				"list": [
+					"Added new option for the Rotation Tool named 'Rotation Affects Children'. When off, rotation only moves the group itself and nothing inside.",
+					"Added new keybinding for UV viewport / 2D editor pan navigation without mouse input. Unassigned by default, can be assigned to any key.",
+					"In Hytale models the Eraser now works regardless of the Lock Alpha setting",
+					"When a bone chain is selected, the selection will now appear in a green color to indicate the difference in selection",
+					"Added new toggle 'Toggle Pen Pressure' to quickly turn on/off brush pressure sensitivity",
+					"Added angle indicator inside rotation gizmo to visualize the degree of rotation"
+				]
+			},
+			{
+				"title": "Fixes",
+				"list": [
+					"Fixed newly created quads appearing at the scene origin rather than at the pivot of the selected group"
+				]
+			}
+		]
 	}
 }
