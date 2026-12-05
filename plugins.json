@@ -1815,13 +1815,30 @@
 	},
 	"jpeg_compressor": {
 		"title": "JPEG Compressor",
-		"author": "the0dll",
+		"author": "the0d11",
 		"description": "JPEG compression (Soft / Standard / Deep-fry) with 2D preview and 3D model preview.",
 		"icon": "icon.png",
 		"version": "1.0.0",
 		"min_version": "4.8.0",
 		"variant": "both",
-		"tags": ["Texture","Paint","Tool"],
+		"tags": ["Texture", "Paint", "Tool"],
 		"creation_date": "2026-10-31"
+	},
+	"armor_trim_editor": {
+		"title": "Armor Trim Editor",
+		"author": "BbIJABNPOBATEJb",
+		"icon": "checkroom",
+		"description": "Paint Minecraft: Java Edition armor trims on an exact armor model with poses, skins and a live material preview, draw how they look on armor icons, then export them straight into a resource pack and a datapack.",
+		"tags": ["Minecraft: Java Edition", "Paint", "Exporter"],
+		"version": "1.1.0",
+		"min_version": "5.0.0",
+		"variant": "desktop",
+		"creation_date": "2026-09-27",
+		"has_changelog": true,
+		"contributes": {
+			"formats": ["armor_trim"]
+		},
+		"website": "https://github.com/BbIJABNPOBATEJb/Armor-Trim-Editor",
+		"repository": "https://github.com/BbIJABNPOBATEJb/Armor-Trim-Editor",
+		"bug_tracker": "https://github.com/BbIJABNPOBATEJb/Armor-Trim-Editor/issues"
 	}
-}
