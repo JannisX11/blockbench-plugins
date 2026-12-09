@@ -7,7 +7,7 @@ Plugin.register('outline_creator', {
     about: 'Select an element you want to create an outline for, go to the `Tools` menu and click on the `Create Outline` option.',
     author: 'Wither',
 	contributors: ["SirJain", "CppJavaCoder", "JannisX11"],
-    version: '1.2.0',
+    version: '1.2.1',
     min_version: '4.2.0',
     variant: 'both',
 
@@ -114,10 +114,11 @@ function createOutline(options) {
 
     // Cube handling
     for (const element of Cube.selected) {
+        const offset = outline_thickness + element.inflate;
         var outline = new Cube({
             name: `${element.name}_outline`, 
-            from:[element.to[0] + outline_thickness, element.to[1] + outline_thickness, element.to[2] + outline_thickness], 
-            to:[element.from[0] - outline_thickness, element.from[1] - outline_thickness, element.from[2] - outline_thickness],
+            from: element.to.map(value => value + offset),
+            to: element.from.map(value => value - offset),
             rotation: element.rotation,
             origin: element.origin,
             faces: {
