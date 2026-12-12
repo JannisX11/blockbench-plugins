@@ -26,7 +26,8 @@ import {
   registerMeshSupport,
   unregisterMeshSupport,
 } from './azure-mesh.js';
-import { registerMeshImport, unregisterMeshImport } from './azure-mesh-import.js';
+import { ensureSettingsCategory, registerMeshImport, unregisterMeshImport } from './azure-mesh-import.js';
+import { injectInvertFaces, registerInvertFaces, unregisterInvertFaces } from './azure-invert-faces.js';
 import { RigStore } from '../rig/azure-rig-state.js';
 
 const invertMolang = globalThis.invertMolang || localInvert;
@@ -121,6 +122,7 @@ export function registerAzureCodec() {
   bedrockCodec.on('compile', handleBedrockCompile);
   registerMeshSupport();
   registerMeshImport();
+  registerInvertFaces(azureFormat, ensureSettingsCategory());
 
   registerAzureAnimationFormat();
   azureFormat.animation_codec = createAzureAnimationCodec() || undefined;
@@ -144,6 +146,7 @@ export function unregisterAzureCodec() {
   projectCodec?.events?.compile?.remove?.(handleProjectCompile);
   projectCodec?.events?.parse?.remove?.(handleProjectParse);
   bedrockCodec?.events?.compile?.remove?.(handleBedrockCompile);
+  unregisterInvertFaces(format);
   unregisterMeshImport();
   unregisterMeshSupport();
 
@@ -241,6 +244,7 @@ function handleBedrockCompile(event) {
     geometry.forEach(geo => {
       delete geo.item_display_transforms;
     });
+    injectInvertFaces(geometry[0]);
     injectMeshGeometry(geometry[0]);
     stripPreviewGround(geometry[0]);
   }

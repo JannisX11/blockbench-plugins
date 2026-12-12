@@ -307,7 +307,10 @@
 				"title": "Changes",
 				"list": [
 					"Added per-animation pose modifier weights and weight keyframe tracks",
-					"Ground IK targets now cast down onto the preview ground like AzIkTargets.ground in code"
+					"Ground IK targets now cast down onto the preview ground like AzIkTargets.ground in code",
+					"Adds Invert Faces for cubes in AzureLib models, set from the Element panel or the cube right-click menu. An inverted cube is turned inside out (seen from inside, hidden from outside) for rooms, mouths, shells and skyboxes, without needing negative cube dimensions.",
+					"Inverted cubes preview inside out in Blockbench. While a model has one, the preview hides back faces the way entities do in game. Change this under Settings > AzureLib > Preview back faces.",
+					"Inverted cubes export to the .geo.json as \"azurelib:invert_faces\": true and are restored when the .geo.json is opened again (requires an AzureLib version with inverted cube support)."
 				]
 			},
 			{
