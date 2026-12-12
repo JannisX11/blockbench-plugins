@@ -1857,7 +1857,7 @@
 	},
 	"jpeg_compressor": {
 		"title": "JPEG Compressor",
-		"author": "the0d11",
+		"author": "the0dll",
 		"description": "JPEG compression (Soft / Standard / Deep-fry) with 2D preview and 3D model preview.",
 		"icon": "icon.png",
 		"version": "1.0.0",
