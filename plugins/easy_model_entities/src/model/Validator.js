@@ -36,7 +36,7 @@ const {
 } = require('./presetTypes');
 const {t} = require('../i18n/translations');
 
-const SUPPORTED_ANIMATION_CHANNELS = new Set(['rotation', 'position']);
+const SUPPORTED_ANIMATION_CHANNELS = new Set(['rotation', 'position', 'scale']);
 const ANY_FINITE = [-Number.MAX_VALUE, Number.MAX_VALUE];
 const NON_NEGATIVE = [0, Number.MAX_VALUE];
 const POSITIVE = 'positive';
@@ -87,7 +87,7 @@ class Validator {
   static MODEL_LOAD_ERROR_CODES = new Set(['MISSING_TEXTURE',
     'INVALID_TEXTURE_LOCATION', 'DUPLICATE_TEXTURE_INDEX',
     'MISSING_TEXTURE_INDEX', 'HIGH_ANIMATION_COUNT', 'MISSING_BODY_PART',
-    'UNSUPPORTED_ELEMENT', 'CUBE_OUTSIDE_GROUP']);
+    'CUBE_OUTSIDE_GROUP']);
 
   static #isFiniteNumber(value) {
     return typeof value === 'number' && Number.isFinite(value);
@@ -276,7 +276,7 @@ class Validator {
     const errors = [];
     const warnings = [];
 
-    Validator.#pushNamed(errors, 'UNSUPPORTED_ELEMENT',
+    Validator.#pushNamed(warnings, 'UNSUPPORTED_ELEMENT',
         geometry.unsupportedElements);
     Validator.#pushNamed(errors, 'CUBE_OUTSIDE_GROUP', geometry.rootCubes);
     Validator.#pushNamed(warnings, 'FACE_UV_ROTATION_IGNORED',

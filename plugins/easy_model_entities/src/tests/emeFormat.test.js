@@ -65,6 +65,16 @@ describe('settings in the saved project', () => {
           includeExternalTextures: true
         });
       });
+
+  test('keeps the credit of a loaded model so it survives the next save', () => {
+    handlers.parse({model: {meta: {model_format: 'eme_entity'}, credit: 'Markus Bordihn'}});
+    expect(global.Project.credit).toBe('Markus Bordihn');
+
+    global.Project = {};
+    handlers.parse({model: {meta: {model_format: 'free'}, credit: 'Someone'}});
+    handlers.parse({model: {meta: {model_format: 'eme_entity'}, credit: ' '}});
+    expect(global.Project.credit).toBeUndefined();
+  });
 });
 
 describe('renderSides', () => {

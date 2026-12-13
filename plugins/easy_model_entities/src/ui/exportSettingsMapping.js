@@ -44,6 +44,8 @@ const FORM_FIELDS = [
   ['stepHeight', 'movement.stepHeight', Number],
   ['gravity', 'movement.gravity', Boolean],
   ['behaviorMode', 'behavior.mode', keepValue],
+  ['invulnerable', 'behavior.invulnerable', Boolean],
+  ['silent', 'behavior.silent', Boolean],
   ['maxHealth', 'attributes.maxHealth', Number],
   ['movementSpeed', 'attributes.movementSpeed', Number],
   ['followRange', 'attributes.followRange', Number],
@@ -120,8 +122,11 @@ function formToSettings(form, base, variantClips) {
     const [section, field] = path.split('.');
     settings[section][field] = keys.map((key) => Number(form[key]));
   }
-  settings.behavior = behaviorForMode(settings.behavior.mode,
-      settings.host.movementType);
+  settings.behavior = {
+    ...behaviorForMode(settings.behavior.mode, settings.host.movementType),
+    invulnerable: settings.behavior.invulnerable,
+    silent: settings.behavior.silent
+  };
   settings.animation.variantWeights = Object.fromEntries(
       (variantClips || []).map((clipName, index) =>
           [clipName, Number(form[variantWeightKey(index)])]));

@@ -18,7 +18,7 @@
  */
 
 const DEFAULT_VERSION_ID = '1.21.1';
-const MIN_MOD_VERSION = '2.5.0';
+const MIN_MOD_VERSION = '2.7.0';
 
 const VERSIONS = [
   {
@@ -61,6 +61,13 @@ const VERSIONS = [
     label: 'Minecraft 26.3',
     data: {packFormat: 121, minFormat: [121, 0], maxFormat: [121, 0]},
     resource: {packFormat: 97, minFormat: [97, 1], maxFormat: [97, 1]},
+    enabled: true
+  },
+  {
+    id: '26.4',
+    label: 'Minecraft 26.4',
+    data: {packFormat: 129, minFormat: [129, 0], maxFormat: [129, 0]},
+    resource: {packFormat: 104, minFormat: [104, 0], maxFormat: [104, 0]},
     enabled: true
   }
 ];

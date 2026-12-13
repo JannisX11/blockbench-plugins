@@ -23,7 +23,11 @@ const {
   expandModelSettings
 } = require('../model/templates');
 
+const {EXPORT_FORMAT_IDS} = require('./EmeFormat');
+
 const EME_SETTINGS_KEY = 'emeSettings';
+
+const codecListeners = [];
 
 function handleCompile(event) {
   const settings = BlockbenchAdapter.loadSettings();
@@ -42,16 +46,22 @@ function handleParse(event) {
   if (settings && typeof settings === 'object') {
     BlockbenchAdapter.saveSettings(expandModelSettings(settings));
   }
+
+  const credit = event.model?.credit;
+  if (typeof credit === 'string' && credit.trim()
+      && EXPORT_FORMAT_IDS.includes(event.model?.meta?.model_format)) {
+    Project.credit = credit;
+  }
 }
 
 function registerEmeCodecHooks() {
-  Codecs.project.on('compile', handleCompile);
-  Codecs.project.on('parse', handleParse);
+  codecListeners.push(
+      Codecs.project.on('compile', handleCompile),
+      Codecs.project.on('parse', handleParse));
 }
 
 function unregisterEmeCodecHooks() {
-  Codecs.project.events?.compile?.remove?.(handleCompile);
-  Codecs.project.events?.parse?.remove?.(handleParse);
+  codecListeners.splice(0).forEach((listener) => listener?.delete());
 }
 
 module.exports = {registerEmeCodecHooks, unregisterEmeCodecHooks};

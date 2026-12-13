@@ -50,8 +50,6 @@ let animationMenuItem;
 let groupMenuItem;
 let nativeFileSystem;
 
-// Blockbench 5 asks the user for every fs request of a plugin, so only an action the user started
-// may ask; background checks use the module only once it was granted.
 function getFileSystem(askPermission) {
   if (!nativeFileSystem) {
     nativeFileSystem = requireNativeModule('fs', askPermission
@@ -109,8 +107,6 @@ function projectBones() {
   return Group.all.map((group) => ({uuid: group.uuid, name: group.name}));
 }
 
-// A check the user did not start stays silent when the parent is missing and skips a parent that
-// has not changed since the last check, so switching tabs never asks twice.
 function compareProjectWithParent(userStarted) {
   const parentPath = isEmeFormat() && parentPathOf(Project);
   const fs = parentPath && getFileSystem(userStarted);
@@ -508,8 +504,6 @@ function editedAnimations(aspects) {
   return edited;
 }
 
-// A sync adds new animation objects and an unlink clears the fingerprint first, so neither of
-// them triggers this warning.
 function handleFinishEdit({aspects}) {
   if (!isLinked()) {
     return;
@@ -547,8 +541,6 @@ function handleParsed() {
 }
 
 function registerAnimationInheritance() {
-  // Blockbench's default merge skips a property whose condition fails, and this condition reads the
-  // animation's own value, so without the custom merge a new animation would never load it.
   fingerprintProperty = new Property(Animation, 'string', PARENT_FINGERPRINT, {
     condition: (animation) => !!animation?.[PARENT_FINGERPRINT],
     merge(animation, data) {

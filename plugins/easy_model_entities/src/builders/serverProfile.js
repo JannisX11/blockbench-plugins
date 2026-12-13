@@ -50,7 +50,9 @@ function toBehaviorJson(values) {
   return {
     mode: values.mode,
     look_at_players: values.lookAtPlayers,
-    random_stroll: values.randomStroll
+    random_stroll: values.randomStroll,
+    invulnerable: values.invulnerable === true,
+    silent: values.silent === true
   };
 }
 

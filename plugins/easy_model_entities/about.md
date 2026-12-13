@@ -9,7 +9,7 @@ a mod for it. The plugin exports a Data Pack and a Resource Pack for the **Easy 
 on **Minecraft: Java Edition**.
 
 The plugin only creates the pack files. To use them, the **Easy Model Entities mod must be
-installed**, version 2.5.0 or newer. In multiplayer, the server needs the mod too.
+installed**, version 2.7.0 or newer. In multiplayer, the server needs the mod too.
 
 - [CurseForge](https://www.curseforge.com/minecraft/mc-mods/easy-model-entities)
 - [Modrinth](https://modrinth.com/mod/easy-model-entities)
@@ -73,6 +73,17 @@ already installed. If you changed the model **and** the entity data, export both
 
 Your export settings are saved in the `.bbmodel` file and come back on the next export.
 
+## Examples
+
+**File > New > Easy Model Entity** has an **Examples** button. It shows the mod's example models
+sorted by body type, each with a preview, its preset and its animations. The selected one opens as a
+new project. Use it as a template: the group names, clips and textures already fit a preset.
+
+The examples are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Use and
+change them freely, also in your own mods. If you use one unchanged or only slightly changed, give
+credit, for example "Scarecrow model by Markus Bordihn (Easy Model Entities)". Models you have
+clearly made your own need no credit.
+
 ## Inherited animations
 
 Several models with the same bones can share their animations with one parent model.
@@ -86,8 +97,9 @@ Several models with the same bones can share their animations with one parent mo
    animations are replaced.
 
 You can still edit inherited animations. Blockbench warns you once, and the sync dialog does not
-check them by default. Your own animations, including ones with the same name as a parent
-animation, are never touched. To unlink the parent, clear the field in **Inherit Animations...**.
+check them by default. A sync never touches your own animations. When you link a parent, Blockbench
+asks before it replaces your animations with the same name as a parent animation. To unlink the
+parent, clear the field in **Inherit Animations...**.
 
 ## Blockbench settings
 

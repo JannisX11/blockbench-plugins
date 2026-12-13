@@ -157,7 +157,7 @@ describe('stored model settings', () => {
     settings.shoulder = {offset: [1, -2, 0.5], scale: 0.75};
     settings.behavior = {
       mode: 'idle_only', lookAtPlayers: true,
-      randomStroll: false
+      randomStroll: false, invulnerable: true, silent: false
     };
     const restored = expandModelSettings(compactModelSettings(settings));
     delete settings.exportType;

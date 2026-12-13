@@ -47,7 +47,7 @@ describe('buildFormConfig', () => {
       'host_header', 'hostEntityType', 'movementType', 'bodyType',
       'dimensions_header', 'width', 'height', 'eyeHeight',
       'movement_header', 'speed', 'stepHeight', 'gravity',
-      'behavior_header', 'behaviorMode',
+      'behavior_header', 'behaviorMode', 'invulnerable', 'silent',
       'attributes_header', 'maxHealth', 'movementSpeed', 'followRange',
       'rendering_header', 'scale', 'shadowRadius', 'visibleBoundsWidth',
       'visibleBoundsHeight', 'visibleBoundsOffsetX', 'visibleBoundsOffsetY',
@@ -250,11 +250,28 @@ describe('resolveExportSettings', () => {
       behaviorMode: 'ambient'
     });
     const settings = resolveExportSettings(form, base, MODEL_DIMS);
-    expect(settings.behavior).toEqual(
-        {mode: 'ambient', lookAtPlayers: true, randomStroll: true});
+    expect(settings.behavior).toEqual({
+      mode: 'ambient', lookAtPlayers: true, randomStroll: true,
+      invulnerable: false, silent: false
+    });
     expect(buildServerProfile(settings).behavior).toEqual(
         {mode: 'ambient', look_at_players: true, random_stroll: true});
   });
+
+  test('customized invulnerable and silent are written only when checked',
+      () => {
+        const form = settingsToForm(applyTemplate('statue'));
+        Object.assign(form, {
+          preset: 'statue',
+          customize: true,
+          invulnerable: true
+        });
+        const settings = resolveExportSettings(form, base, MODEL_DIMS);
+        expect(settings.behavior).toMatchObject(
+            {invulnerable: true, silent: false});
+        expect(buildServerProfile(settings).behavior).toEqual(
+            {invulnerable: true});
+      });
 
   test('standalone ZIP export keeps the packs export type', () => {
     const form = {

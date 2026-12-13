@@ -277,7 +277,9 @@ function behaviorForMode(mode, move) {
   return {
     mode: mode,
     lookAtPlayers: mode === 'idle_only' || mode === 'ambient',
-    randomStroll: wandersByMovement(move) && mode === 'ambient'
+    randomStroll: wandersByMovement(move) && mode === 'ambient',
+    invulnerable: false,
+    silent: false
   };
 }
 
@@ -332,7 +334,13 @@ function blockEntityPresetDefaults(presetType) {
     host: {entityType: '', movementType: 'static', bodyType: 'static'},
     dimensions: {...BLOCK_ENTITY_DIMENSIONS},
     movement: {speed: 0, stepHeight: 0, gravity: false},
-    behavior: {mode: 'static', lookAtPlayers: false, randomStroll: false},
+    behavior: {
+      mode: 'static',
+      lookAtPlayers: false,
+      randomStroll: false,
+      invulnerable: false,
+      silent: false
+    },
     attributes: {
       maxHealth: DEFAULT_MAX_HEALTH,
       movementSpeed: 0,
@@ -398,7 +406,6 @@ module.exports = {
   standardClipNames,
   variantClipNames,
   isStablePreset,
-  isCustom,
   isCustomEntity,
   bodyType,
   behaviorForMode,

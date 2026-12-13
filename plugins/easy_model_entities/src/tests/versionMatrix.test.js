@@ -24,16 +24,16 @@ const {
 } = require('../model/versionMatrix');
 
 describe('versionMatrix', () => {
-  test('default version is 1.21.1; all six versions are enabled', () => {
+  test('default version is 1.21.1; all seven versions are enabled', () => {
     expect(getDefaultVersionId()).toBe('1.21.1');
     const enabled = getVersions().filter((v) => v.enabled).map((v) => v.id);
     expect(enabled).toEqual(
-        ['1.20.1', '1.21.1', '1.21.11', '26.1.2', '26.2', '26.3']);
+        ['1.20.1', '1.21.1', '1.21.11', '26.1.2', '26.2', '26.3', '26.4']);
   });
 
   test('exposes the full selectable version list', () => {
     expect(getVersions().map((v) => v.id)).toEqual(
-        ['1.20.1', '1.21.1', '1.21.11', '26.1.2', '26.2', '26.3']);
+        ['1.20.1', '1.21.1', '1.21.11', '26.1.2', '26.2', '26.3', '26.4']);
   });
 
   test('legacy versions use a single integer pack_format', () => {
@@ -68,6 +68,13 @@ describe('versionMatrix', () => {
     expect(getPackFormats('26.3')).toEqual({
       data: {packFormat: 121, minFormat: [121, 0], maxFormat: [121, 0]},
       resource: {packFormat: 97, minFormat: [97, 1], maxFormat: [97, 1]}
+    });
+  });
+
+  test('26.4 uses the min/max format scheme', () => {
+    expect(getPackFormats('26.4')).toEqual({
+      data: {packFormat: 129, minFormat: [129, 0], maxFormat: [129, 0]},
+      resource: {packFormat: 104, minFormat: [104, 0], maxFormat: [104, 0]}
     });
   });
 
