@@ -42,11 +42,16 @@ const {
 const {performExport} = require('./exportFlow');
 const {BlockbenchAdapter} = require('./BlockbenchAdapter');
 const {openExportDialog} = require('./ui/exportDialog');
+const {removeExampleStyles} = require('./ui/exampleDialog');
 const {registerTranslations, t} = require('./i18n/translations');
 const exportIconSvg = require('./resources/export_icon.svg');
 const createIconSvg = require('./resources/create_icon.svg');
-const {FORMAT_ID, registerEmeFormat, unregisterEmeFormat} = require(
-    './format/EmeFormat');
+const {
+  EXPORT_FORMAT_IDS,
+  FORMAT_ID,
+  registerEmeFormat,
+  unregisterEmeFormat
+} = require('./format/EmeFormat');
 const {registerEmeCodecHooks, unregisterEmeCodecHooks} = require(
     './format/EmeCodecHooks');
 const {
@@ -54,8 +59,6 @@ const {
   unregisterAnimationInheritance
 } = require('./animation/animationParentLink');
 
-const MODDED_ENTITY_FORMAT_ID = 'modded_entity';
-const EXPORT_FORMAT_IDS = [FORMAT_ID, MODDED_ENTITY_FORMAT_ID];
 const STATIC_PRESET = 'statue';
 const ACTION_ID = 'eme_export';
 const VALIDATOR_CHECK_ID = 'eme_model_load';
@@ -305,6 +308,7 @@ BBPlugin.register('easy_model_entities', {
     if (exportAction) {
       exportAction.delete();
     }
+    removeExampleStyles();
     if (modelLoadCheck) {
       modelLoadCheck.delete();
     }

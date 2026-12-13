@@ -22,7 +22,8 @@
       "**/tests/**/*.test.js"
     ],
     "transform": {
-      "\\.md$": "<rootDir>/tests/mdTransform.js"
+      "\\.(md|bbmodel)$": "<rootDir>/tests/mdTransform.js",
+      "\\.png$": "<rootDir>/tests/pngTransform.js"
     }
   }
 }

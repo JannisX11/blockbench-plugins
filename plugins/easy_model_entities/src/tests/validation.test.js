@@ -340,11 +340,16 @@ describe('validateSettings', () => {
       animations: [
         {name: 'dance', channels: ['rotation'], hasExpression: false},
         {name: 'walk', channels: ['rotation'], hasExpression: true},
-        {name: 'idle', channels: ['rotation', 'scale'], hasExpression: false}
+        {name: 'idle', channels: ['rotation', 'scale', 'sound'],
+          hasExpression: false}
       ],
       boneNames: QUADRUPED_BONES
     });
     expect(result.valid).toBe(true);
+    expect(result.warnings.filter(
+        (issue) => issue.code === 'UNSUPPORTED_ANIMATION_CHANNEL')
+    .map((issue) => issue.message)).toEqual(
+        [expect.stringContaining('"sound"')]);
     expect(codes(result.warnings)).toEqual(
         expect.arrayContaining(
             ['CUSTOM_ANIMATION_CLIP', 'UNSUPPORTED_ANIMATION_EXPRESSION',
@@ -419,8 +424,9 @@ describe('validateSettings', () => {
       boneNames: QUADRUPED_BONES,
       geometry: {unsupportedElements: ['tail (mesh)'], hiddenNodes: ['eye']}
     });
-    expect(codes(result.errors)).toContain('UNSUPPORTED_ELEMENT');
-    expect(codes(result.warnings)).toContain('HIDDEN_ELEMENT');
+    expect(codes(result.errors)).not.toContain('UNSUPPORTED_ELEMENT');
+    expect(codes(result.warnings)).toEqual(
+        expect.arrayContaining(['UNSUPPORTED_ELEMENT', 'HIDDEN_ELEMENT']));
   });
 });
 
@@ -475,7 +481,6 @@ describe('validateGeometry', () => {
   });
 
   test.each([
-    ['UNSUPPORTED_ELEMENT', 'unsupportedElements'],
     ['CUBE_OUTSIDE_GROUP', 'rootCubes']
   ])('reports %s as error', (code, key) => {
     const result = validate({[key]: ['part']});
@@ -485,6 +490,7 @@ describe('validateGeometry', () => {
   });
 
   test.each([
+    ['UNSUPPORTED_ELEMENT', 'unsupportedElements'],
     ['FACE_UV_ROTATION_IGNORED', 'rotatedFaceCubes'],
     ['PER_TEXTURE_UV_SIZE', 'customUvSizeTextures'],
     ['HIDDEN_ELEMENT', 'hiddenNodes']

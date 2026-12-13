@@ -87,7 +87,9 @@ function advancedSections(limits, variantClips) {
     },
     {
       name: 'behavior', visibility: 'entity', fields: {
-        behaviorMode: selectField(behaviorModeOptions())
+        behaviorMode: selectField(behaviorModeOptions()),
+        invulnerable: {type: 'checkbox'},
+        silent: {type: 'checkbox'}
       }
     },
     {

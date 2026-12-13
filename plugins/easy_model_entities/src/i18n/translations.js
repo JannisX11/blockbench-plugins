@@ -21,6 +21,46 @@ const EN = {
   'eme.dialog.title': 'Easy Model Entities Export',
   'eme.action.export': 'Export Easy Model Entity',
   'eme.action.exportDescription': 'Export the current project for Easy Model Entities.',
+  'eme.example.button': 'Examples',
+  'eme.example.title': 'Easy Model Entities Examples',
+  'eme.example.load': 'Load Example',
+  'eme.example.clips': 'Animations',
+  'eme.example.noClips': 'none',
+  'eme.example.group.block_entity': 'Block entities',
+  'eme.example.group.helper': 'Helper and test models',
+  'eme.example.description.little_explorer':
+      'Small humanoid with head, arms and legs that walks around.',
+  'eme.example.description.skybound_wanderer':
+      'Humanoid with wings on its back. Shows how wings and arms work together.',
+  'eme.example.description.acorn_trotter':
+      'Four-legged animal with every automatic clip: attack, hurt, death, sit, shoulder '
+      + 'and two idle variants.',
+  'eme.example.description.stone_turtle':
+      'Turtle with four legs that walks on land and swims in water.',
+  'eme.example.description.dawn_sparrow': 'Small bird with wings that flies around.',
+  'eme.example.description.dust_skitter':
+      'Spider-like creature with eight legs that scuttles across the ground.',
+  'eme.example.description.coral_drifter': 'Fish without legs that swims in water.',
+  'eme.example.description.rune_cube':
+      'Block-shaped body without legs that moves by hopping, like a slime.',
+  'eme.example.description.wisp_lantern': 'Lantern that hovers in place without legs.',
+  'eme.example.description.training_dummy':
+      'Statue that stands still and never moves. A good start for decorations.',
+  'eme.example.description.scarecrow':
+      'Placeable block entity with several textures that stands still.',
+  'eme.example.description.shrine':
+      'Placeable block entity with two idle clips that take turns.',
+  'eme.example.description.music_box':
+      'Placeable block entity that plays a clip all the time, like a music box.',
+  'eme.example.description.text_example':
+      'Helper model with letters built from cubes, to check text and colors.',
+  'eme.example.description.orientation_test':
+      'Helper cube with labeled sides. Shows which side is the front in the game.',
+  'eme.example.info':
+      'The example opens as a new project. Use it as a template for your own model.',
+  'eme.example.license':
+      'Free to use and change under CC BY 4.0. If you use an example unchanged, credit it, '
+      + 'for example "Scarecrow model by Markus Bordihn". Your own models need no credit.',
   'eme.field.preset': 'Preset',
   'eme.field.namespace': 'Namespace (mod id)',
   'eme.field.profileId': 'Profile ID',
@@ -42,6 +82,8 @@ const EN = {
   'eme.field.stepHeight': 'Step Height',
   'eme.field.gravity': 'Gravity',
   'eme.field.behaviorMode': 'Behavior Mode',
+  'eme.field.invulnerable': 'Invulnerable',
+  'eme.field.silent': 'Silent',
   'eme.field.maxHealth': 'Max Health',
   'eme.field.movementSpeed': 'Movement Speed',
   'eme.field.followRange': 'Follow Range',
@@ -155,8 +197,7 @@ const EN = {
   'eme.button.overwrite': 'Overwrite',
   'eme.validation.more': '%0 and %1 more',
   'eme.validation.UNSUPPORTED_ELEMENT':
-      'The mod can only load cubes and shows a pink box instead. Remove or '
-      + 'replace: %0',
+      'The mod only loads cubes and skips these elements: %0',
   'eme.validation.CUBE_OUTSIDE_GROUP':
       'Cubes must be inside a group, or the mod does not load the model. Move '
       + 'them into a group or click "Wrap in root bone": %0',
@@ -214,7 +255,7 @@ const EN = {
       + 'that play on their own: %1 and numbered variants like idle_2',
   'eme.validation.UNSUPPORTED_ANIMATION_EXPRESSION':
       'Animation "%0" uses formulas in keyframes. The mod only supports plain '
-      + 'numbers and skips this animation',
+      + 'numbers and skips these keyframes',
   'eme.validation.UNSUPPORTED_ANIMATION_CHANNEL':
       'Animation "%0" uses the "%1" channel. The mod ignores it',
   'eme.validation.ANIMATIONS_NEVER_PLAYED':
@@ -324,6 +365,46 @@ const DE = {
   'eme.dialog.title': 'Easy Model Entities Export',
   'eme.action.export': 'Easy Model Entity exportieren',
   'eme.action.exportDescription': 'Exportiert das aktuelle Projekt für Easy Model Entities.',
+  'eme.example.button': 'Beispiele',
+  'eme.example.title': 'Easy Model Entities Beispiele',
+  'eme.example.load': 'Beispiel laden',
+  'eme.example.clips': 'Animationen',
+  'eme.example.noClips': 'keine',
+  'eme.example.group.block_entity': 'Block-Entities',
+  'eme.example.group.helper': 'Hilfs- und Testmodelle',
+  'eme.example.description.little_explorer':
+      'Kleiner Humanoid mit Kopf, Armen und Beinen, der umherläuft.',
+  'eme.example.description.skybound_wanderer':
+      'Humanoid mit Flügeln auf dem Rücken. Zeigt, wie Flügel und Arme zusammenspielen.',
+  'eme.example.description.acorn_trotter':
+      'Vierbeiner mit allen automatischen Clips: Angriff, Schaden, Tod, Sitzen, Schulter '
+      + 'und zwei Idle-Varianten.',
+  'eme.example.description.stone_turtle':
+      'Schildkröte mit vier Beinen, die an Land läuft und im Wasser schwimmt.',
+  'eme.example.description.dawn_sparrow': 'Kleiner Vogel mit Flügeln, der umherfliegt.',
+  'eme.example.description.dust_skitter':
+      'Spinnenartiges Wesen mit acht Beinen, das über den Boden huscht.',
+  'eme.example.description.coral_drifter': 'Fisch ohne Beine, der im Wasser schwimmt.',
+  'eme.example.description.rune_cube':
+      'Würfelförmiger Körper ohne Beine, der sich hüpfend bewegt wie ein Schleim.',
+  'eme.example.description.wisp_lantern': 'Laterne, die ohne Beine an einer Stelle schwebt.',
+  'eme.example.description.training_dummy':
+      'Statue, die still steht und sich nie bewegt. Ein guter Start für Dekoration.',
+  'eme.example.description.scarecrow':
+      'Platzierbare Block-Entity mit mehreren Texturen, die still steht.',
+  'eme.example.description.shrine':
+      'Platzierbare Block-Entity mit zwei Idle-Clips, die sich abwechseln.',
+  'eme.example.description.music_box':
+      'Platzierbare Block-Entity, die ständig einen Clip spielt, wie eine Spieluhr.',
+  'eme.example.description.text_example':
+      'Hilfsmodell mit Buchstaben aus Würfeln, zum Prüfen von Schrift und Farben.',
+  'eme.example.description.orientation_test':
+      'Hilfswürfel mit beschrifteten Seiten. Zeigt, welche Seite im Spiel vorne ist.',
+  'eme.example.info':
+      'Das Beispiel öffnet sich als neues Projekt. Nutze es als Vorlage für dein eigenes Modell.',
+  'eme.example.license':
+      'Frei nutzbar und änderbar unter CC BY 4.0. Nutzt du ein Beispiel unverändert, nenne den '
+      + 'Urheber, etwa „Scarecrow model by Markus Bordihn“. Eigene Modelle brauchen keinen Hinweis.',
   'eme.field.preset': 'Vorlage',
   'eme.field.namespace': 'Namespace (Mod-ID)',
   'eme.field.profileId': 'Profil-ID',
@@ -346,6 +427,8 @@ const DE = {
   'eme.field.stepHeight': 'Schritthöhe',
   'eme.field.gravity': 'Schwerkraft',
   'eme.field.behaviorMode': 'Verhaltensmodus',
+  'eme.field.invulnerable': 'Unverwundbar',
+  'eme.field.silent': 'Lautlos',
   'eme.field.maxHealth': 'Maximale Lebenspunkte',
   'eme.field.movementSpeed': 'Bewegungsgeschwindigkeit',
   'eme.field.followRange': 'Folgereichweite',
@@ -460,8 +543,7 @@ const DE = {
   'eme.button.overwrite': 'Überschreiben',
   'eme.validation.more': '%0 und %1 weitere',
   'eme.validation.UNSUPPORTED_ELEMENT':
-      'Der Mod kann nur Würfel laden und zeigt stattdessen eine pinke Box. '
-      + 'Entfernen oder ersetzen: %0',
+      'Der Mod lädt nur Würfel und überspringt diese Elemente: %0',
   'eme.validation.CUBE_OUTSIDE_GROUP':
       'Würfel müssen in einer Gruppe liegen, sonst lädt der Mod das Modell '
       + 'nicht. Verschiebe sie in eine Gruppe oder klicke auf "In Root-Bone '
@@ -523,7 +605,7 @@ const DE = {
       + 'selbst starten: %1 und nummerierte Varianten wie idle_2',
   'eme.validation.UNSUPPORTED_ANIMATION_EXPRESSION':
       'Die Animation "%0" nutzt Formeln in Keyframes. Der Mod unterstützt nur '
-      + 'einfache Zahlen und überspringt diese Animation',
+      + 'einfache Zahlen und überspringt diese Keyframes',
   'eme.validation.UNSUPPORTED_ANIMATION_CHANNEL':
       'Die Animation "%0" nutzt den Kanal "%1". Der Mod ignoriert ihn',
   'eme.validation.ANIMATIONS_NEVER_PLAYED':
