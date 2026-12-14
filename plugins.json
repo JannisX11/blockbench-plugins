@@ -1871,5 +1871,19 @@
 		"website": "https://github.com/BbIJABNPOBATEJb/Armor-Trim-Editor",
 		"repository": "https://github.com/BbIJABNPOBATEJb/Armor-Trim-Editor",
 		"bug_tracker": "https://github.com/BbIJABNPOBATEJb/Armor-Trim-Editor/issues"
+	},
+	"blockbench_workshop": {
+		"title": "Blockbench Workshop",
+		"author": "Blockbench Workshop",
+		"icon": "icon.svg",
+		"description": "Link your Workshop account and send the open project to the upload page.",
+		"version": "1.0.0",
+		"variant": "both",
+		"min_version": "4.8.0",
+		"website": "https://blockbenchworkshop.com",
+		"tags": [
+			"Utility",
+			"Sharing"
+		]
 	}
 }
