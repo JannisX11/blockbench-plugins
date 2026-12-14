@@ -768,5 +768,10 @@
     "version": "1.0.0",
     "created": 1796253112463,
     "updated": 1796253112463
+  },
+  "modded_entity_texture_remapper": {
+    "version": "1.0.0",
+    "created": 1797281091990,
+    "updated": 1797281091990
   }
 }
