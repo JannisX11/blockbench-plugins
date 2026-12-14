@@ -17,7 +17,12 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
+const {BlockbenchAdapter} = require('../BlockbenchAdapter');
+const {t} = require('../i18n/translations');
+const {openExampleDialog} = require('../ui/exampleDialog');
+
 const FORMAT_ID = 'eme_entity';
+const EXPORT_FORMAT_IDS = [FORMAT_ID, 'modded_entity'];
 
 let emeFormat = null;
 
@@ -27,6 +32,50 @@ function toModelIdentifier(name) {
   .replace(/[^a-z0-9_]/g, '')
   .replace(/_+/g, '_')
   .replace(/^_|_$/g, '');
+}
+
+function renderSides() {
+  const bodyType = BlockbenchAdapter.loadSettings()?.host?.bodyType || 'static';
+
+  return bodyType === 'static' ? 'front' : 'double';
+}
+
+function addExamplesButton() {
+  const projectDialog = Dialog.open;
+  const buttonBar = projectDialog?.id === 'project'
+      && projectDialog.object.querySelector('.button_bar');
+  if (!buttonBar) {
+    return;
+  }
+
+  const button = document.createElement('button');
+  button.id = 'eme_project_examples_button';
+  button.textContent = t('eme.example.button');
+  button.style.float = 'left';
+  button.style.marginRight = 'auto';
+  button.addEventListener('click', () => {
+    const emptyProject = Project;
+    projectDialog.cancel();
+    openExampleDialog(() => {
+      if (emptyProject.elements.length === 0 && emptyProject.textures.length === 0) {
+        emptyProject.saved = true;
+        emptyProject.close(true);
+      }
+    }, () => {
+      BarItems.project_window.click();
+      addExamplesButton();
+    });
+  });
+  buttonBar.prepend(button);
+}
+
+function newEmeProject() {
+  if (!ModelFormat.prototype.new.call(emeFormat)) {
+    return false;
+  }
+
+  addExamplesButton();
+  return true;
 }
 
 function registerEmeFormat(icon) {
@@ -42,6 +91,7 @@ function registerEmeFormat(icon) {
     rotate_cubes: true,
     box_uv: true,
     optional_box_uv: true,
+    uv_rotation: true,
     single_texture: false,
     texture_folder: true,
     bone_rig: true,
@@ -51,8 +101,10 @@ function registerEmeFormat(icon) {
     animation_files: false,
     java_edition_mapping: false,
     model_identifier: true,
-    locators: true,
+    locators: false,
+    render_sides: renderSides,
     codec: Codecs.project,
+    new: newEmeProject,
     onActivation() {
       if (Project && !Project.model_identifier && Project.name) {
         Project.model_identifier = toModelIdentifier(Project.name);
@@ -68,4 +120,10 @@ function unregisterEmeFormat() {
   }
 }
 
-module.exports = {FORMAT_ID, registerEmeFormat, unregisterEmeFormat};
+module.exports = {
+  EXPORT_FORMAT_IDS,
+  FORMAT_ID,
+  renderSides,
+  registerEmeFormat,
+  unregisterEmeFormat
+};

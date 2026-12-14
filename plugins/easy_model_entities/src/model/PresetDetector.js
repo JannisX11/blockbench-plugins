@@ -17,7 +17,9 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-const {standardClipNames} = require('./presetTypes');
+const {bodyType, standardClipNames, normalizeName} = require('./presetTypes');
+const {Validator} = require('./Validator');
+const {ModelDimensions} = require('./ModelDimensions');
 
 class PresetDetector {
   static #CUBE_RATIO = 1.4;
@@ -25,7 +27,7 @@ class PresetDetector {
 
   static #names(stats) {
     const boneNames = (stats && stats.boneNames) || [];
-    return boneNames.map((name) => String(name).toLowerCase());
+    return boneNames.map(normalizeName);
   }
 
   static #any(names, ...needles) {
@@ -37,21 +39,9 @@ class PresetDetector {
     return names.filter((name) => name.includes(needle)).length;
   }
 
-  static #extents(bounds) {
-    if (!bounds) {
-      return null;
-    }
-
-    if (!['minX', 'minY', 'minZ', 'maxX', 'maxY', 'maxZ'].every(
-        (key) => Number.isFinite(bounds[key]))) {
-      return null;
-    }
-
-    return {
-      x: Math.max(0, bounds.maxX - bounds.minX),
-      y: Math.max(0, bounds.maxY - bounds.minY),
-      z: Math.max(0, bounds.maxZ - bounds.minZ)
-    };
+  static #hasRequiredParts(presetType, stats) {
+    return Validator.getMissingBodyParts(bodyType(presetType),
+        stats && stats.boneNames).length === 0;
   }
 
   static detect(stats, bounds) {
@@ -86,18 +76,22 @@ class PresetDetector {
       return {presetType: 'humanoid_still', reason: 'arm bones'};
     }
 
-    const extents = PresetDetector.#extents(bounds);
+    const extents = ModelDimensions.extentsOf(bounds);
     if (extents && extents.x > 0 && extents.y > 0 && extents.z > 0) {
       if (Math.max(extents.x, extents.y, extents.z) / Math.min(extents.x,
-          extents.y, extents.z) <= PresetDetector.#CUBE_RATIO) {
+          extents.y, extents.z) <= PresetDetector.#CUBE_RATIO
+          && PresetDetector.#hasRequiredParts('cuboid_still', stats)) {
         return {presetType: 'cuboid_still', reason: 'cube-like proportions'};
       }
-      if (extents.y < Math.max(extents.x, extents.z) * 0.5) {
+      if (extents.y < Math.max(extents.x, extents.z) * 0.5
+          && PresetDetector.#hasRequiredParts('aquatic_still', stats)) {
         return {presetType: 'aquatic_still', reason: 'flat proportions'};
       }
     }
 
-    if (standardClipNames(stats && stats.animations).length > 0) {
+    if (standardClipNames(stats && stats.animations).length > 0
+        && PresetDetector.#hasRequiredParts(
+            PresetDetector.#ANIMATED_FALLBACK_PRESET, stats)) {
       return {
         presetType: PresetDetector.#ANIMATED_FALLBACK_PRESET,
         reason: 'animation clips without distinguishing limbs'

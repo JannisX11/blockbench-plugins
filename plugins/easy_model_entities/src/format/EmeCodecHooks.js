@@ -18,47 +18,50 @@
  */
 
 const {BlockbenchAdapter} = require('../BlockbenchAdapter');
-const {pickModelSettings} = require('../model/templates');
-const {FORMAT_ID} = require('./EmeFormat');
+const {
+  compactModelSettings,
+  expandModelSettings
+} = require('../model/templates');
+
+const {EXPORT_FORMAT_IDS} = require('./EmeFormat');
 
 const EME_SETTINGS_KEY = 'emeSettings';
 
-function handleCompile(event) {
-  if (Format?.id !== FORMAT_ID) {
-    return;
-  }
+const codecListeners = [];
 
+function handleCompile(event) {
   const settings = BlockbenchAdapter.loadSettings();
   if (!settings) {
     return;
   }
 
-  const picked = pickModelSettings(settings);
-  if (Object.keys(picked).length > 0) {
-    event.model[EME_SETTINGS_KEY] = picked;
+  const compactSettings = compactModelSettings(settings);
+  if (Object.keys(compactSettings).length > 0) {
+    event.model[EME_SETTINGS_KEY] = compactSettings;
   }
 }
 
 function handleParse(event) {
-  const formatId = event.model?.meta?.model_format || event.model?.model_format;
-  if (formatId !== FORMAT_ID) {
-    return;
+  const settings = event.model?.[EME_SETTINGS_KEY];
+  if (settings && typeof settings === 'object') {
+    BlockbenchAdapter.saveSettings(expandModelSettings(settings));
   }
 
-  const settings = event.model[EME_SETTINGS_KEY];
-  if (settings && typeof settings === 'object') {
-    BlockbenchAdapter.saveSettings(settings);
+  const credit = event.model?.credit;
+  if (typeof credit === 'string' && credit.trim()
+      && EXPORT_FORMAT_IDS.includes(event.model?.meta?.model_format)) {
+    Project.credit = credit;
   }
 }
 
 function registerEmeCodecHooks() {
-  Codecs.project.on('compile', handleCompile);
-  Codecs.project.on('parse', handleParse);
+  codecListeners.push(
+      Codecs.project.on('compile', handleCompile),
+      Codecs.project.on('parse', handleParse));
 }
 
 function unregisterEmeCodecHooks() {
-  Codecs.project.events?.compile?.remove?.(handleCompile);
-  Codecs.project.events?.parse?.remove?.(handleParse);
+  codecListeners.splice(0).forEach((listener) => listener?.delete());
 }
 
 module.exports = {registerEmeCodecHooks, unregisterEmeCodecHooks};
