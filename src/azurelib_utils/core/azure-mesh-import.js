@@ -34,6 +34,7 @@ import {
   EXT_SKINNED_MESHES,
   restWorldMatrix,
 } from './azure-mesh.js';
+import { geometryUsesInvertFaces } from './azure-invert-faces.js';
 
 const FORMAT_ID = 'azure_model';
 
@@ -54,9 +55,9 @@ const OPEN_MODES = {
 };
 
 function isAzureGeometry(model) {
-  return Array.isArray(model?.bones) && model.bones.some(bone =>
+  return (Array.isArray(model?.bones) && model.bones.some(bone =>
     bone && (bone[EXT_ARMATURE] || bone[EXT_ARMATURE_BONE] || bone[EXT_SKINNED_MESHES] || bone[EXT_MESH_PARTS])
-  );
+  )) || geometryUsesInvertFaces(model);
 }
 
 function hasPolyMesh(model) {
@@ -524,7 +525,7 @@ const SETTINGS_CATEGORY = 'azurelib';
 
 let addedSettingsCategory = false;
 
-function ensureSettingsCategory() {
+export function ensureSettingsCategory() {
   const S = globalThis.Settings;
   if (!S?.structure) return 'general';
   if (S.structure[SETTINGS_CATEGORY]) return SETTINGS_CATEGORY;
@@ -544,7 +545,7 @@ function ensureSettingsCategory() {
   return S.structure[SETTINGS_CATEGORY] ? SETTINGS_CATEGORY : 'general';
 }
 
-function removeSettingsCategory() {
+export function removeSettingsCategory() {
   const S = globalThis.Settings;
   if (!addedSettingsCategory || !S?.structure?.[SETTINGS_CATEGORY]) return;
   if (Object.keys(S.structure[SETTINGS_CATEGORY].items || {}).length) return;
