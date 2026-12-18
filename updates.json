@@ -55,7 +55,7 @@
     "updated": 0
   },
   "structure_importer": {
-    "version": "2.1.7",
+    "version": "2.1.8",
     "created": 0,
     "updated": 0
   },
@@ -530,9 +530,9 @@
     "updated": 1765964433931
   },
   "hytale_plugin": {
-    "version": "0.11.0",
+    "version": "0.12.0",
     "created": 1766421748990,
-    "updated": 1791577717892
+    "updated": 1796340200172
   },
   "texture_downscaler": {
     "version": "1.0.0",
@@ -665,14 +665,14 @@
     "updated": 1785061632147
   },
   "structure_to_model": {
-    "version": "1.0.0",
+    "version": "1.1.0",
     "created": 1788085288166,
-    "updated": 1788085288166
+    "updated": 1797281922230
   },
   "easy_model_entities": {
-    "version": "1.0.0",
+    "version": "1.1.0",
     "created": 1788897588727,
-    "updated": 1788897588727
+    "updated": 1797284986907
   },
   "pal_bend_player_tools": {
     "version": "0.4.0",
@@ -720,9 +720,9 @@
     "updated": 1790955314224
   },
   "display_anim_preview": {
-    "version": "1.0.0",
+    "version": "1.1.2",
     "created": 1791042659876,
-    "updated": 1791042659876
+    "updated": 1796249940187
   },
   "palette_swap": {
     "version": "2.2.0",
@@ -730,14 +730,14 @@
     "updated": 1791043595063
   },
   "vintagestory": {
-    "version": "0.12.3",
+    "version": "0.12.5",
     "created": 1792605789168,
     "updated": 1792605789168
   },
   "mesh_to_cube_converter": {
-    "version": "1.0.0",
+    "version": "1.1.0",
     "created": 1793132165020,
-    "updated": 1793132165020
+    "updated": 1797286665895
   },
   "nowmobmanager_particle_exporter": {
     "version": "1.0.1",
@@ -753,5 +753,25 @@
     "version": "1.0.0",
     "created": 1793134475452,
     "updated": 1793134475452
+  },
+  "utility_engine": {
+    "version": "1.0.3",
+    "created": 1795991292624,
+    "updated": 1795991292624
+  },
+  "armor_trim_editor": {
+    "version": "1.1.0",
+    "created": 1796250691978,
+    "updated": 1796250691978
+  },
+  "animated_reference_models": {
+    "version": "1.0.0",
+    "created": 1796253112463,
+    "updated": 1796253112463
+  },
+  "modded_entity_texture_remapper": {
+    "version": "1.0.0",
+    "created": 1797281091990,
+    "updated": 1797281091990
   }
 }

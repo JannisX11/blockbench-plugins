@@ -30,7 +30,9 @@ module.exports = {
   module: {
     rules: [
       {test: /\.svg$/, type: 'asset/source'},
-      {test: /\.md$/, type: 'asset/source'}
+      {test: /\.md$/, type: 'asset/source'},
+      {test: /\.bbmodel$/, type: 'asset/source'},
+      {test: /\.png$/, type: 'asset/inline'}
     ]
   },
   plugins: [

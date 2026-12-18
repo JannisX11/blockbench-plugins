@@ -74,6 +74,15 @@ describe('PresetDetector.detectPresetType', () => {
     .toBe('cuboid_still');
   });
 
+  test('does not suggest a body type by shape when its parts are missing', () => {
+    const cube = {minX: 0, minY: 0, minZ: 0, maxX: 16, maxY: 16, maxZ: 16};
+    const flat = {minX: 0, minY: 0, minZ: 0, maxX: 32, maxY: 4, maxZ: 32};
+    expect(PresetDetector.detectPresetType(stats(['root', 'text']), cube)).toBe('statue');
+    expect(PresetDetector.detectPresetType(stats(['root', 'text']), flat)).toBe('statue');
+    expect(PresetDetector.detectPresetType({boneNames: ['root'], animations: [{name: 'idle'}]}))
+    .toBe('statue');
+  });
+
   test('falls back to statue without limbs or usable bounds', () => {
     expect(PresetDetector.detectPresetType(stats(['root', 'body', 'head'])))
     .toBe('statue');
