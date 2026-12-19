@@ -199,7 +199,7 @@
 		"about": "Select an element you want to create an outline for, go to the `Tools` menu and click on the `Create Outline` option.",
 		"icon": "crop_square",
 		"contributors": ["SirJain", "CppJavaCoder", "JannisX11"],
-		"version": "1.2.0",
+		"version": "1.2.1",
 		"min_version": "4.2.0",
 		"variant": "both"
 	},
