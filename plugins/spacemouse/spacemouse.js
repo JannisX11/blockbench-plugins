@@ -1,0 +1,877 @@
+/**
+ * SpaceMouse Navigation for Blockbench  v2.0.0
+ *
+ * Two input paths:
+ *
+ * 1. Driver mode (default, recommended)
+ *    Talks to the 3DxWare "Navigation Library" server (3DxNLServer) over its local
+ *    secure WebSocket, the same integration used by Onshape and other web CAD tools,
+ *    and the same navigation engine Blender / NX get through the native SDK.
+ *    The driver reads Blockbench's camera, computes the motion itself (filtering,
+ *    speed curves, auto pivot on the model under the view center, zoom-to-pointer,
+ *    named views, Fit) and writes the camera back, synchronised to Blockbench's
+ *    animation frames. All tuning happens in the 3Dconnexion Properties panel, and
+ *    every Blockbench action can be bound to SpaceMouse buttons there.
+ *
+ * 2. Direct HID mode (fallback)
+ *    Reads the device through WebHID and drives the orbit controls directly.
+ *    Used when 3DxWare is not installed / not running, or when forced in settings.
+ *
+ * Copyright (c) 2026 Enes ÇALDIR
+ * Licensed under the MIT License. See LICENSE in the project root.
+ * https://github.com/ecaldir/blockbench-spacemouse
+ *
+ * This plugin contains no 3Dconnexion SDK code; it implements the client side of
+ * the locally running 3DxWare navigation server's protocol independently.
+ * 3Dconnexion and SpaceMouse are trademarks of 3Dconnexion.
+ */
+(function () {
+	'use strict';
+
+	const PLUGIN_ID = 'spacemouse';
+	const APP_NAME = 'Blockbench';
+
+	/* ======================================================================
+	 * Settings
+	 * ==================================================================== */
+
+	const created = { settings: [], actions: [] };
+	let settingCategory = 'general';
+
+	function addSetting(id, opts) {
+		const s = new Setting(id, Object.assign({ category: settingCategory }, opts));
+		created.settings.push(s);
+		return s;
+	}
+	function get(id) {
+		const s = settings[id];
+		return s ? s.value : undefined;
+	}
+
+	function createSettings() {
+		if (typeof Settings !== 'undefined' && typeof Settings.addCategory === 'function') {
+			try {
+				Settings.addCategory(PLUGIN_ID, { name: 'SpaceMouse' });
+				settingCategory = PLUGIN_ID;
+			} catch (e) { /* fall back to general */ }
+		}
+		addSetting('spacemouse_enabled', { name: 'SpaceMouse: Enabled', type: 'toggle', value: true, onChange: () => restart() });
+		addSetting('spacemouse_mode', {
+			name: 'SpaceMouse: Input mode',
+			description: 'Driver mode uses the 3DxWare navigation engine (smoothest, configured in 3Dconnexion Properties). Direct mode reads the device itself.',
+			type: 'select', value: 'auto',
+			options: { auto: 'Auto (driver, fall back to direct)', driver: '3DxWare driver only', hid: 'Direct HID only' },
+			onChange: () => restart(),
+		});
+		addSetting('spacemouse_show_pivot', { name: 'SpaceMouse: Show rotation pivot (driver mode)', type: 'toggle', value: true });
+		// Direct-HID tuning (driver mode is tuned in 3Dconnexion Properties)
+		addSetting('spacemouse_pan_speed', { name: 'SpaceMouse (direct): Pan speed', type: 'number', value: 1, min: 0, max: 10, step: 0.1 });
+		addSetting('spacemouse_zoom_speed', { name: 'SpaceMouse (direct): Zoom speed', type: 'number', value: 1, min: 0, max: 10, step: 0.1 });
+		addSetting('spacemouse_rotate_speed', { name: 'SpaceMouse (direct): Rotation speed', type: 'number', value: 1, min: 0, max: 10, step: 0.1 });
+		addSetting('spacemouse_deadzone', { name: 'SpaceMouse (direct): Deadzone (0-1)', type: 'number', value: 0.03, min: 0, max: 0.9, step: 0.01 });
+		addSetting('spacemouse_curve', { name: 'SpaceMouse (direct): Response curve exponent', type: 'number', value: 1.4, min: 1, max: 4, step: 0.1 });
+		addSetting('spacemouse_smoothing', { name: 'SpaceMouse (direct): Smoothing time (s)', type: 'number', value: 0.06, min: 0, max: 0.5, step: 0.01 });
+		addSetting('spacemouse_dominant', { name: 'SpaceMouse (direct): Dominant axis only', type: 'toggle', value: false });
+		addSetting('spacemouse_invert_pan_x', { name: 'SpaceMouse (direct): Invert pan X', type: 'toggle', value: false });
+		addSetting('spacemouse_invert_pan_y', { name: 'SpaceMouse (direct): Invert pan Y', type: 'toggle', value: false });
+		addSetting('spacemouse_invert_zoom', { name: 'SpaceMouse (direct): Invert zoom', type: 'toggle', value: false });
+		addSetting('spacemouse_invert_tilt', { name: 'SpaceMouse (direct): Invert tilt', type: 'toggle', value: false });
+		addSetting('spacemouse_invert_spin', { name: 'SpaceMouse (direct): Invert twist', type: 'toggle', value: false });
+		addSetting('spacemouse_button_1', { name: 'SpaceMouse (direct): Left button action ID', type: 'text', value: 'focus_on_selection' });
+		addSetting('spacemouse_button_2', { name: 'SpaceMouse (direct): Right button action ID', type: 'text', value: 'toggle_camera_projection' });
+	}
+
+	/* ======================================================================
+	 * Shared helpers
+	 * ==================================================================== */
+
+	function currentPreview() {
+		const p = Preview.selected;
+		return p && p.controls && p.camera ? p : null;
+	}
+
+	function triggerAction(id) {
+		if (!id) return;
+		const action = BarItems[id];
+		if (action && typeof action.trigger === 'function') {
+			action.trigger(new Event('click'));
+		} else {
+			console.warn('[SpaceMouse] Unknown action id:', id);
+		}
+	}
+
+	function boxToArray(box) {
+		return [box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z];
+	}
+
+	function elementMeshes(onlySelected) {
+		const list = onlySelected ? Outliner.selected : Outliner.elements;
+		const out = [];
+		for (const el of list || []) {
+			if (el && el.mesh && el.visibility !== false && el.mesh.visible !== false) out.push(el.mesh);
+		}
+		return out;
+	}
+
+	function boundsOf(meshes) {
+		const box = new THREE.Box3();
+		for (const m of meshes) {
+			m.updateMatrixWorld(true);
+			box.expandByObject(m);
+		}
+		return box;
+	}
+
+	let pointerClient = null;
+	function onPointerMove(e) {
+		pointerClient = { x: e.clientX, y: e.clientY };
+	}
+
+	/* ======================================================================
+	 * Minimal WAMP v1 client (protocol spoken by 3DxNLServer)
+	 * ==================================================================== */
+
+	const WAMP = { WELCOME: 0, PREFIX: 1, CALL: 2, CALLRESULT: 3, CALLERROR: 4, SUBSCRIBE: 5, EVENT: 8 };
+
+	class WampSession {
+		constructor(url) {
+			this.url = url;
+			this.calls = new Map();
+			this.onEvent = null;
+			this.onClose = null;
+			this.ws = null;
+			this.closed = false;
+		}
+		open() {
+			return new Promise((resolve, reject) => {
+				let welcomed = false;
+				const ws = new WebSocket(this.url, ['wamp']);
+				this.ws = ws;
+				ws.onmessage = (msg) => {
+					let m;
+					try { m = JSON.parse(msg.data); } catch (e) { return; }
+					switch (m[0]) {
+						case WAMP.WELCOME:
+							welcomed = true;
+							resolve(this);
+							break;
+						case WAMP.CALLRESULT:
+						case WAMP.CALLERROR: {
+							const pending = this.calls.get(m[1]);
+							if (!pending) break;
+							this.calls.delete(m[1]);
+							if (m[0] === WAMP.CALLRESULT) pending.resolve(m[2]);
+							else pending.reject(new Error(m[2] + ': ' + m[3]));
+							break;
+						}
+						case WAMP.EVENT:
+							if (this.onEvent) this.onEvent(m[1], m[2]);
+							break;
+					}
+				};
+				ws.onerror = () => { if (!welcomed) reject(new Error('WebSocket error')); };
+				ws.onclose = () => {
+					this.closed = true;
+					for (const p of this.calls.values()) p.reject(new Error('connection closed'));
+					this.calls.clear();
+					if (!welcomed) reject(new Error('connection closed'));
+					else if (this.onClose) this.onClose();
+				};
+			});
+		}
+		send(msg) {
+			if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
+		}
+		prefix(p, uri) { this.send([WAMP.PREFIX, p, uri]); }
+		subscribe(topic) { this.send([WAMP.SUBSCRIBE, topic]); }
+		call(proc, ...args) {
+			const id = Math.random().toString(36).slice(2) + Date.now().toString(36);
+			return new Promise((resolve, reject) => {
+				this.calls.set(id, { resolve, reject });
+				this.send([WAMP.CALL, id, proc, ...args]);
+			});
+		}
+		close() {
+			this.closed = true;
+			try { this.ws && this.ws.close(); } catch (e) { /* ignore */ }
+		}
+	}
+
+	/* ======================================================================
+	 * Driver mode: 3DxWare Navigation Library client
+	 * ==================================================================== */
+
+	const NL_HOST = '127.51.68.120';
+	const NL_HTTP_PORT = 8181;
+	const NL_DEFAULT_WS_PORT = 8182;
+
+	const Driver = {
+		session: null,
+		connexion: null,
+		controller: null,
+		active: false,       // controller created and ready
+		moving: false,
+		frameRaf: null,
+		frameTime: 0,
+		pivot: null,         // THREE.Vector3
+		pivotVisible: false,
+		pivotMesh: null,
+		hit: { from: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), aperture: 0, selectionOnly: false },
+
+		async connect() {
+			let port = NL_DEFAULT_WS_PORT;
+			try {
+				const res = await fetch(`https://${NL_HOST}:${NL_HTTP_PORT}/3dconnexion/nlproxy`, { cache: 'no-store' });
+				const info = await res.json();
+				if (info && info.port) port = info.port;
+			} catch (e) {
+				throw new Error('3DxWare navigation server not reachable');
+			}
+
+			const session = new WampSession(`wss://${NL_HOST}:${port}`);
+			await session.open();
+			this.session = session;
+			session.onEvent = (topic, ev) => this.onEvent(ev);
+			session.onClose = () => this.onDisconnected();
+
+			session.prefix('3dx_rpc', `wss://${NL_HOST}/3dconnexion#`);
+			session.prefix('3dconnexion', `wss://${NL_HOST}/3dconnexion`);
+			session.prefix('self', location.href);
+
+			const r1 = await session.call('3dx_rpc:create', '3dconnexion:3dmouse', '0.8.1');
+			this.connexion = r1.connexion;
+			const r2 = await session.call('3dx_rpc:create', '3dconnexion:3dcontroller', this.connexion, {
+				version: 0.8, name: APP_NAME, rowMajorOrder: false,
+			});
+			this.controller = r2.instance;
+			session.subscribe('3dconnexion:3dcontroller/' + this.controller);
+			this.active = true;
+
+			// We provide the frame timing: the driver advances the motion once per rendered frame.
+			this.update({ frame: { timingSource: 1 } });
+			this.update({ focus: document.hasFocus() });
+			this.exportCommands();
+		},
+
+		update(value) {
+			if (!this.session || this.controller == null) return Promise.resolve();
+			return this.session.call('3dx_rpc:update', '3dconnexion:3dcontroller/' + this.controller, value)
+				.catch(err => console.warn('[SpaceMouse] update failed', err.message));
+		},
+
+		disconnect() {
+			this.stopFrames();
+			this.setPivotVisible(false);
+			const session = this.session;
+			const connexion = this.connexion;
+			this.active = false;
+			this.session = null;
+			this.connexion = null;
+			this.controller = null;
+			if (session && !session.closed) {
+				if (connexion) {
+					session.call('3dx_rpc:delete', '3dconnexion:3dmouse/' + connexion)
+						.catch(() => {}).finally(() => session.close());
+				} else {
+					session.close();
+				}
+			}
+		},
+
+		onDisconnected() {
+			const wasActive = this.active;
+			this.active = false;
+			this.session = null;
+			this.connexion = null;
+			this.controller = null;
+			this.stopFrames();
+			this.setPivotVisible(false);
+			if (wasActive) {
+				Blockbench.showQuickMessage('SpaceMouse: 3DxWare connection lost', 2000);
+				scheduleReconnect();
+			}
+		},
+
+		/* ---------- frame loop (driver advances motion per frame) ---------- */
+
+		startFrames() {
+			if (this.frameRaf !== null) return;
+			const tick = (now) => {
+				if (!this.moving || !this.active) { this.frameRaf = null; return; }
+				this.frameRaf = requestAnimationFrame(tick);
+				this.frameTime = now;
+				this.update({ frame: { time: now } });
+				this.updatePivotScale();
+			};
+			this.frameRaf = requestAnimationFrame(tick);
+		},
+		stopFrames() {
+			if (this.frameRaf !== null) cancelAnimationFrame(this.frameRaf);
+			this.frameRaf = null;
+		},
+
+		/* ---------- RPC dispatch from the navigation library ---------- */
+
+		onEvent(ev) {
+			if (!Array.isArray(ev) || ev[0] !== WAMP.CALL) return;
+			const callId = ev[1], proc = ev[2], prop = ev[4], value = ev[5];
+			let result = null;
+			try {
+				if (proc === 'self:read') {
+					result = this.read(prop);
+				} else if (proc === 'self:update') {
+					result = this.write(prop, value);
+				}
+			} catch (err) {
+				console.error('[SpaceMouse] navlib', proc, prop, err);
+				this.session && this.session.send([WAMP.CALLERROR, callId, proc + '#generic', String(err && err.message || err)]);
+				return;
+			}
+			this.session && this.session.send([WAMP.CALLRESULT, callId, result === undefined ? null : result]);
+		},
+
+		read(prop) {
+			const preview = currentPreview();
+			const camera = preview && preview.camera;
+			switch (prop) {
+				case 'coordinateSystem':
+				case 'views.front':
+					return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+				case 'frame.timingSource':
+					return 1;
+				case 'frame.time':
+					return this.frameTime;
+				case 'model.unitsToMeters':
+					return 1 / 16; // 16 Blockbench units = 1 block = 1 m
+				case 'model.floorPlane':
+					return [0, 1, 0, 0];
+				case 'view.constructionPlane':
+					return null;
+			}
+			if (!preview) return null;
+			const controls = preview.controls;
+			switch (prop) {
+				case 'view.affine':
+					camera.updateMatrixWorld(true);
+					return Array.from(camera.matrixWorld.elements);
+				case 'view.perspective':
+					return !preview.isOrtho;
+				case 'view.rotatable':
+					return !(preview.isOrtho && preview.angle != null);
+				case 'view.fov':
+					return THREE.MathUtils.degToRad(preview.camPers.fov);
+				case 'view.frustum': {
+					const c = preview.camPers;
+					const top = c.near * Math.tan(THREE.MathUtils.degToRad(c.fov) / 2);
+					const right = top * c.aspect;
+					return [-right, right, -top, top, c.near, c.far];
+				}
+				case 'view.extents': {
+					const c = preview.camOrtho;
+					return [c.left / c.zoom, c.bottom / c.zoom, -c.far, c.right / c.zoom, c.top / c.zoom, c.far];
+				}
+				case 'view.target':
+					return controls.target.toArray();
+				case 'model.extents': {
+					const box = boundsOf(elementMeshes(false));
+					return box.isEmpty() ? [-8, 0, -8, 8, 16, 8] : boxToArray(box);
+				}
+				case 'selection.empty':
+					return elementMeshes(true).length === 0;
+				case 'selection.extents': {
+					const box = boundsOf(elementMeshes(true));
+					return box.isEmpty() ? null : boxToArray(box);
+				}
+				case 'selection.affine':
+					return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+				case 'pivot.position':
+					return (this.pivot || controls.target).toArray();
+				case 'hit.lookat':
+					return this.hitTest();
+				case 'pointer.position':
+					return this.pointerWorld(preview);
+			}
+			return null;
+		},
+
+		write(prop, value) {
+			switch (prop) {
+				case 'motion':
+					this.moving = !!value;
+					if (this.moving) this.startFrames(); else this.stopFrames();
+					return null;
+				case 'transaction':
+				case 'settings.changed':
+				case 'events.keyPress':
+				case 'events.keyRelease':
+					return null;
+				case 'commands.activeCommand':
+					if (value) triggerAction(value);
+					return null;
+				case 'pivot.position':
+					this.pivot = new THREE.Vector3().fromArray(value);
+					if (this.pivotMesh) this.pivotMesh.position.copy(this.pivot);
+					this.updatePivotScale();
+					return null;
+				case 'pivot.visible':
+					this.setPivotVisible(!!value);
+					return null;
+				case 'hit.lookfrom':
+					this.hit.from.fromArray(value);
+					return null;
+				case 'hit.direction':
+					this.hit.dir.fromArray(value).normalize();
+					return null;
+				case 'hit.aperture':
+					this.hit.aperture = value;
+					return null;
+				case 'hit.selectionOnly':
+					this.hit.selectionOnly = !!value;
+					return null;
+			}
+			const preview = currentPreview();
+			if (!preview) return null;
+			switch (prop) {
+				case 'view.affine':
+					this.applyViewMatrix(preview, value);
+					return null;
+				case 'view.extents': {
+					const c = preview.camOrtho;
+					const width = value[3] - value[0];
+					if (width > 1e-9) {
+						c.zoom = (c.right - c.left) / width;
+						c.updateProjectionMatrix();
+					}
+					return null;
+				}
+				case 'view.fov':
+					if (typeof preview.setFOV === 'function') preview.setFOV(THREE.MathUtils.radToDeg(value));
+					return null;
+				case 'view.target':
+					preview.controls.target.fromArray(value);
+					return null;
+			}
+			return null;
+		},
+
+		/* ---------- camera ---------- */
+
+		applyViewMatrix(preview, elements) {
+			const camera = preview.camera;
+			const controls = preview.controls;
+			const m = new THREE.Matrix4().fromArray(elements);
+			const pos = new THREE.Vector3();
+			const quat = new THREE.Quaternion();
+			const scale = new THREE.Vector3();
+			m.decompose(pos, quat, scale);
+
+			const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(quat);
+			// Keep the orbit target on the view axis so Blockbench's controls.update()
+			// (run every render) reproduces this exact pose and mouse orbiting continues seamlessly.
+			let dist = camera.position.distanceTo(controls.target);
+			if (this.pivot) {
+				const d = this.pivot.clone().sub(pos).dot(forward);
+				if (d > 1e-3) dist = d;
+			}
+			if (!(dist > 1e-3)) dist = 1;
+
+			camera.position.copy(pos);
+			camera.quaternion.copy(quat);
+			camera.updateMatrixWorld(true);
+			controls.target.copy(pos).addScaledVector(forward, dist);
+		},
+
+		hitTest() {
+			const meshes = elementMeshes(this.hit.selectionOnly);
+			if (!meshes.length) return null;
+			const ray = new THREE.Raycaster(this.hit.from.clone(), this.hit.dir.clone());
+			const hits = ray.intersectObjects(meshes, false);
+			for (const h of hits) {
+				if (h.object && h.object.isMesh) return h.point.toArray();
+			}
+			return null;
+		},
+
+		pointerWorld(preview) {
+			const rect = preview.canvas.getBoundingClientRect();
+			const p = pointerClient || { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+			const ndc = new THREE.Vector3(
+				((p.x - rect.left) / rect.width) * 2 - 1,
+				-((p.y - rect.top) / rect.height) * 2 + 1,
+				-1
+			);
+			preview.camera.updateMatrixWorld(true);
+			ndc.unproject(preview.camera);
+			return ndc.toArray();
+		},
+
+		/* ---------- pivot marker ---------- */
+
+		setPivotVisible(visible) {
+			this.pivotVisible = visible && !!get('spacemouse_show_pivot');
+			if (this.pivotVisible) {
+				if (!this.pivotMesh) {
+					this.pivotMesh = new THREE.Mesh(
+						new THREE.SphereGeometry(1, 16, 12),
+						new THREE.MeshBasicMaterial({ color: 0x3e90ff, transparent: true, opacity: 0.85, depthTest: false })
+					);
+					this.pivotMesh.renderOrder = 999;
+					this.pivotMesh.name = 'spacemouse_pivot';
+				}
+				if (this.pivot) this.pivotMesh.position.copy(this.pivot);
+				if (!this.pivotMesh.parent && Canvas.scene) Canvas.scene.add(this.pivotMesh);
+				this.updatePivotScale();
+			} else if (this.pivotMesh && this.pivotMesh.parent) {
+				this.pivotMesh.parent.remove(this.pivotMesh);
+			}
+		},
+
+		updatePivotScale() {
+			if (!this.pivotMesh || !this.pivotMesh.parent) return;
+			const preview = currentPreview();
+			if (!preview) return;
+			let size;
+			if (preview.isOrtho) {
+				const c = preview.camOrtho;
+				size = (c.top - c.bottom) / c.zoom * 0.006;
+			} else {
+				size = preview.camera.position.distanceTo(this.pivotMesh.position) * 0.006;
+			}
+			this.pivotMesh.scale.setScalar(Math.max(size, 1e-4));
+		},
+
+		/* ---------- expose Blockbench actions to the 3Dconnexion button editor ---------- */
+
+		exportCommands() {
+			const categories = new Map();
+			for (const id in BarItems) {
+				const item = BarItems[id];
+				if (!item || typeof item.trigger !== 'function' || !(item instanceof Action)) continue;
+				if (id.startsWith('spacemouse_')) continue;
+				const catId = item.category || 'misc';
+				if (!categories.has(catId)) {
+					let label = catId;
+					try { const t = tl('category.' + catId); if (t && !t.startsWith('category.')) label = t; } catch (e) { /* ignore */ }
+					categories.set(catId, { id: 'CAT_' + catId, label: label.charAt(0).toUpperCase() + label.slice(1), type: 1, nodes: [] });
+				}
+				categories.get(catId).nodes.push({
+					id,
+					label: String(item.name || id),
+					type: 2,
+					description: String(item.description || ''),
+				});
+			}
+			const set = { id: 'Default', label: APP_NAME, type: 0, nodes: [...categories.values()] };
+			this.update({ commands: { activeSet: 'Default', tree: { nodes: [set] } } });
+		},
+	};
+
+	function onWindowFocus() { if (Driver.active) Driver.update({ focus: true }); }
+	function onWindowBlur() {
+		if (Driver.active) Driver.update({ focus: false });
+		Hid.resetAxes();
+	}
+
+	/* ======================================================================
+	 * Direct HID mode (fallback)
+	 * ==================================================================== */
+
+	const VENDOR_3DCONNEXION = 0x256f;
+	const VENDOR_LOGITECH = 0x046d;
+	const HID_FILTERS = [
+		{ vendorId: VENDOR_3DCONNEXION, usagePage: 0x01, usage: 0x08 },
+		{ vendorId: VENDOR_LOGITECH, usagePage: 0x01, usage: 0x08 },
+	];
+	const AXIS_RANGE = 350;
+
+	const Hid = {
+		device: null,
+		raw: { tx: 0, ty: 0, tz: 0, rx: 0, ry: 0, rz: 0 },
+		filt: { tx: 0, ty: 0, tz: 0, rx: 0, ry: 0, rz: 0 },
+		buttons: 0,
+		raf: null,
+		last: 0,
+
+		available() { return typeof navigator !== 'undefined' && !!navigator.hid; },
+
+		isSpaceMouse(d) {
+			if (d.vendorId !== VENDOR_3DCONNEXION && d.vendorId !== VENDOR_LOGITECH) return false;
+			return d.collections.some(c => c.usagePage === 0x01 && c.usage === 0x08);
+		},
+
+		async connect(interactive) {
+			if (!this.available()) {
+				if (interactive) Blockbench.showMessageBox({ title: 'SpaceMouse', message: 'WebHID is not available here.' });
+				return false;
+			}
+			let devices = (await navigator.hid.getDevices()).filter(d => this.isSpaceMouse(d));
+			if (!devices.length && interactive) devices = await navigator.hid.requestDevice({ filters: HID_FILTERS });
+			if (!devices.length) return false;
+			await this.open(devices[0]);
+			return true;
+		},
+
+		async open(d) {
+			if (this.device === d && d.opened) return;
+			await this.disconnect();
+			if (!d.opened) await d.open();
+			this.device = d;
+			d.addEventListener('inputreport', this.onReport);
+			this.startLoop();
+			Blockbench.showQuickMessage('SpaceMouse (direct): ' + (d.productName || 'connected'), 2000);
+		},
+
+		async disconnect() {
+			this.stopLoop();
+			this.resetAxes();
+			if (this.device) {
+				this.device.removeEventListener('inputreport', this.onReport);
+				try { if (this.device.opened) await this.device.close(); } catch (e) { /* ignore */ }
+				this.device = null;
+			}
+		},
+
+		resetAxes() {
+			for (const k in this.raw) { this.raw[k] = 0; this.filt[k] = 0; }
+		},
+
+		onReport(e) {
+			const self = Hid;
+			const { reportId, data } = e;
+			const len = data.byteLength;
+			const i16 = o => data.getInt16(o, true);
+			const r = self.raw;
+			if (reportId === 1) {
+				if (len >= 12) {
+					r.tx = i16(0); r.ty = i16(2); r.tz = i16(4);
+					r.rx = i16(6); r.ry = i16(8); r.rz = i16(10);
+				} else if (len >= 6) {
+					r.tx = i16(0); r.ty = i16(2); r.tz = i16(4);
+				}
+			} else if (reportId === 2 && len >= 6) {
+				r.rx = i16(0); r.ry = i16(2); r.rz = i16(4);
+			} else if (reportId === 3) {
+				let mask = 0;
+				for (let i = 0; i < Math.min(len, 4); i++) mask |= data.getUint8(i) << (8 * i);
+				mask >>>= 0;
+				const pressed = mask & ~self.buttons;
+				self.buttons = mask;
+				if (Driver.active || !get('spacemouse_enabled')) return;
+				if (pressed & 1) triggerAction(get('spacemouse_button_1'));
+				if (pressed & 2) triggerAction(get('spacemouse_button_2'));
+			}
+		},
+
+		shape(v) {
+			v = Math.max(-1, Math.min(1, v / AXIS_RANGE));
+			const dz = get('spacemouse_deadzone') || 0;
+			const a = Math.abs(v);
+			if (a <= dz) return 0;
+			return Math.sign(v) * Math.pow((a - dz) / (1 - dz), get('spacemouse_curve') || 1);
+		},
+
+		startLoop() {
+			if (this.raf !== null) return;
+			this.last = performance.now();
+			const tick = (now) => {
+				this.raf = requestAnimationFrame(tick);
+				const dt = Math.min((now - this.last) / 1000, 0.05);
+				this.last = now;
+				this.step(dt);
+			};
+			this.raf = requestAnimationFrame(tick);
+		},
+		stopLoop() {
+			if (this.raf !== null) cancelAnimationFrame(this.raf);
+			this.raf = null;
+		},
+
+		step(dt) {
+			if (Driver.active || !get('spacemouse_enabled')) return;
+			if (!document.hasFocus()) return;
+			const preview = currentPreview();
+			if (!preview || preview.controls.unlinked) return;
+
+			// Low-pass filter the raw axes so motion eases in and out smoothly.
+			const tau = get('spacemouse_smoothing') || 0;
+			const k = tau > 0 ? 1 - Math.exp(-dt / tau) : 1;
+			const v = {};
+			for (const key of ['tx', 'ty', 'tz', 'rx', 'rz']) {
+				this.filt[key] += (this.raw[key] - this.filt[key]) * k;
+				v[key] = this.shape(this.filt[key]);
+			}
+			if (get('spacemouse_dominant')) {
+				let max = 'tx';
+				for (const key in v) if (Math.abs(v[key]) > Math.abs(v[max])) max = key;
+				for (const key in v) if (key !== max) v[key] = 0;
+			}
+			if (!v.tx && !v.ty && !v.tz && !v.rx && !v.rz) return;
+
+			const inv = id => (get(id) ? -1 : 1);
+			const camera = preview.camera;
+			const controls = preview.controls;
+
+			const rot = (get('spacemouse_rotate_speed') || 0) * 2.5 * dt;
+			if ((v.rx || v.rz) && rot) {
+				if (preview.isOrtho && preview.angle != null && typeof preview.setLockedAngle === 'function') preview.setLockedAngle();
+				controls.rotateLeft(v.rz * rot * inv('spacemouse_invert_spin'));
+				controls.rotateUp(v.rx * rot * inv('spacemouse_invert_tilt'));
+			}
+			const pan = (get('spacemouse_pan_speed') || 0) * dt;
+			if ((v.tx || v.tz) && pan) {
+				const h = camera.isOrthographicCamera
+					? (camera.top - camera.bottom) / camera.zoom
+					: 2 * camera.position.distanceTo(controls.target) * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+				camera.updateMatrix();
+				controls.panLeft(v.tx * h * pan * inv('spacemouse_invert_pan_x'), camera.matrix);
+				controls.panUp(v.tz * h * pan * inv('spacemouse_invert_pan_y'), camera.matrix);
+			}
+			const zoom = (get('spacemouse_zoom_speed') || 0) * 2 * dt;
+			if (v.ty && zoom) controls.dollyOut(Math.exp(-v.ty * zoom * inv('spacemouse_invert_zoom')));
+			controls.update();
+		},
+	};
+
+	function onHidConnect(e) {
+		if (!Hid.device && Hid.isSpaceMouse(e.device) && !Driver.active && get('spacemouse_mode') !== 'driver') {
+			Hid.open(e.device).catch(err => console.error('[SpaceMouse]', err));
+		}
+	}
+	function onHidDisconnect(e) {
+		if (e.device === Hid.device) Hid.disconnect();
+	}
+
+	/* ======================================================================
+	 * Orchestration
+	 * ==================================================================== */
+
+	let reconnectTimer = null;
+	let starting = false;
+
+	function scheduleReconnect() {
+		clearTimeout(reconnectTimer);
+		if (!get('spacemouse_enabled') || get('spacemouse_mode') === 'hid') return;
+		reconnectTimer = setTimeout(() => start(false), 5000);
+	}
+
+	async function start(interactive) {
+		if (starting) return;
+		starting = true;
+		try {
+			if (!get('spacemouse_enabled')) return;
+			const mode = get('spacemouse_mode') || 'auto';
+
+			if (mode !== 'hid' && !Driver.active) {
+				try {
+					await Driver.connect();
+					await Hid.disconnect();
+					Blockbench.showQuickMessage('SpaceMouse: connected to 3DxWare', 2000);
+					return;
+				} catch (err) {
+					Driver.disconnect();
+					console.info('[SpaceMouse] Driver mode unavailable:', err.message);
+					if (mode === 'driver') {
+						if (interactive) Blockbench.showQuickMessage('SpaceMouse: 3DxWare not reachable. Is 3DxWare 10 running?', 3000);
+						scheduleReconnect();
+						return;
+					}
+				}
+			}
+			if (Driver.active) return;
+			if (mode !== 'driver') {
+				const ok = await Hid.connect(interactive).catch(err => {
+					console.error('[SpaceMouse]', err);
+					if (interactive) Blockbench.showQuickMessage('SpaceMouse: ' + err.message, 3000);
+					return false;
+				});
+				if (!ok && interactive) Blockbench.showQuickMessage('No SpaceMouse found', 2000);
+				if (mode === 'auto') scheduleReconnect(); // keep trying to upgrade to driver mode
+			}
+		} finally {
+			starting = false;
+		}
+	}
+
+	async function stopAll() {
+		clearTimeout(reconnectTimer);
+		Driver.disconnect();
+		await Hid.disconnect();
+	}
+
+	async function restart() {
+		await stopAll();
+		start(false);
+	}
+
+	/* ======================================================================
+	 * Plugin registration
+	 * ==================================================================== */
+
+	Plugin.register(PLUGIN_ID, {
+		title: 'SpaceMouse Navigation',
+		author: 'Enes ÇALDIR',
+		icon: '3d_rotation',
+		description: 'Smooth 6DoF viewport navigation with 3Dconnexion SpaceMouse devices, using the 3DxWare navigation engine (with direct WebHID fallback).',
+		version: '2.0.0',
+		variant: 'both',
+		min_version: '4.8.0',
+		tags: ['Utility', 'Workflow'],
+		creation_date: '2026-12-20',
+		website: 'https://github.com/ecaldir/blockbench-spacemouse',
+		repository: 'https://github.com/ecaldir/blockbench-spacemouse',
+		bug_tracker: 'https://github.com/ecaldir/blockbench-spacemouse/issues',
+		onload() {
+			createSettings();
+
+			const connectAction = new Action('spacemouse_connect', {
+				name: 'Connect SpaceMouse',
+				description: 'Connect to 3DxWare, or pair the device directly',
+				icon: '3d_rotation',
+				category: 'view',
+				click() { stopAll().then(() => start(true)); },
+			});
+			const disconnectAction = new Action('spacemouse_disconnect', {
+				name: 'Disconnect SpaceMouse',
+				icon: 'link_off',
+				category: 'view',
+				click() {
+					stopAll();
+					Blockbench.showQuickMessage('SpaceMouse disconnected', 1500);
+				},
+			});
+			created.actions.push(connectAction, disconnectAction);
+			MenuBar.addAction(connectAction, 'view');
+			MenuBar.addAction(disconnectAction, 'view');
+
+			if (Hid.available()) {
+				navigator.hid.addEventListener('connect', onHidConnect);
+				navigator.hid.addEventListener('disconnect', onHidDisconnect);
+			}
+			window.addEventListener('focus', onWindowFocus);
+			window.addEventListener('blur', onWindowBlur);
+			document.addEventListener('pointermove', onPointerMove, { passive: true });
+
+			start(false);
+		},
+		onunload() {
+			stopAll();
+			if (Hid.available()) {
+				navigator.hid.removeEventListener('connect', onHidConnect);
+				navigator.hid.removeEventListener('disconnect', onHidDisconnect);
+			}
+			window.removeEventListener('focus', onWindowFocus);
+			window.removeEventListener('blur', onWindowBlur);
+			document.removeEventListener('pointermove', onPointerMove);
+			if (Driver.pivotMesh) {
+				if (Driver.pivotMesh.parent) Driver.pivotMesh.parent.remove(Driver.pivotMesh);
+				Driver.pivotMesh.geometry.dispose();
+				Driver.pivotMesh.material.dispose();
+				Driver.pivotMesh = null;
+			}
+			created.actions.forEach(a => a.delete());
+			created.settings.forEach(s => s.delete());
+			created.actions = [];
+			created.settings = [];
+		},
+	});
+})();
