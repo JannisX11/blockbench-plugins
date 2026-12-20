@@ -1,5 +1,5 @@
 /**
- * SpaceMouse Navigation for Blockbench  v2.1.0
+ * SpaceMouse Navigation for Blockbench  v2.2.0
  *
  * Two input paths:
  *
@@ -65,6 +65,11 @@
 			options: { all: 'All visible parts', selection: 'Selected parts (all visible parts if nothing is selected)' },
 		});
 		addSetting('spacemouse_show_pivot', { name: 'SpaceMouse: Show rotation pivot (driver mode)', type: 'toggle', value: true });
+		addSetting('spacemouse_unlock_views', {
+			name: 'SpaceMouse: Rotating unlocks side views',
+			description: 'Rotating with the SpaceMouse in a locked side view (picked with the X/Y/Z view gizmo) unlocks it, like dragging the gizmo does. When off, locked side views only pan and zoom.',
+			type: 'toggle', value: true,
+		});
 		// Direct-HID tuning (driver mode is tuned in 3Dconnexion Properties)
 		addSetting('spacemouse_pan_speed', { name: 'SpaceMouse (direct): Pan speed', type: 'number', value: 1, min: 0, max: 10, step: 0.1 });
 		addSetting('spacemouse_zoom_speed', { name: 'SpaceMouse (direct): Zoom speed', type: 'number', value: 1, min: 0, max: 10, step: 0.1 });
@@ -89,6 +94,21 @@
 	function currentPreview() {
 		const p = Preview.selected;
 		return p && p.controls && p.camera ? p : null;
+	}
+
+	// Side views picked with the view gizmo (X/Y/Z) lock the orthographic camera to
+	// an axis: Blockbench sets preview.angle and turns off orbiting. SpaceMouse
+	// rotation unlocks such a view (unless turned off in settings), like dragging the
+	// gizmo does, but keeps the orthographic projection.
+	function isAngleLocked(preview) {
+		return preview.angle != null;
+	}
+	function canRotate(preview) {
+		return !isAngleLocked(preview) || get('spacemouse_unlock_views') !== false;
+	}
+	function unlockAngle(preview) {
+		if (!isAngleLocked(preview) || typeof preview.setLockedAngle !== 'function') return;
+		preview.setLockedAngle();
 	}
 
 	function triggerAction(id) {
@@ -239,6 +259,34 @@
 		levelDrag = null;
 	}
 
+	// View presets (the X/Y/Z gizmo sides, the angle menu, a view restored with a tab)
+	// put the camera at an exact position, and Blockbench's orbit controls aim it
+	// with camera.lookAt(target), which uses camera.up. After driver motion camera.up
+	// can still carry the driver's roll, which would show the preset rotated about
+	// the view axis. Presets assume an upright camera, so level it first.
+	const presetPatches = [];
+	function patchPreviewPresets() {
+		const proto = typeof Preview !== 'undefined' && Preview.prototype;
+		if (!proto) return;
+		const wrap = (name, shouldLevel) => {
+			const original = proto[name];
+			if (typeof original !== 'function') return;
+			proto[name] = function (...args) {
+				if (shouldLevel(args[0]) && this.camera) {
+					levelDrag = null;
+					levelCamera(this.camera);
+				}
+				return original.apply(this, args);
+			};
+			presetPatches.push(() => { proto[name] = original; });
+		};
+		wrap('loadAnglePreset', preset => !!preset);
+		wrap('setLockedAngle', angle => typeof angle === 'string');
+	}
+	function unpatchPreviewPresets() {
+		while (presetPatches.length) presetPatches.pop()();
+	}
+
 	/* ======================================================================
 	 * Minimal WAMP v1 client (protocol spoken by 3DxNLServer)
 	 * ==================================================================== */
@@ -316,6 +364,9 @@
 	const NL_HOST = '127.51.68.120';
 	const NL_HTTP_PORT = 8181;
 	const NL_DEFAULT_WS_PORT = 8182;
+	// Smallest view rotation (radians) that counts as the user turning the view,
+	// above the float noise of a pure pan or zoom.
+	const UNLOCK_ANGLE_EPS = 1e-5;
 
 	const Driver = {
 		session: null,
@@ -474,7 +525,9 @@
 				case 'view.perspective':
 					return !preview.isOrtho;
 				case 'view.rotatable':
-					return !(preview.isOrtho && preview.angle != null);
+					// A locked side view reports rotatable so the driver still sends rotation;
+					// applyViewMatrix unlocks the view when that rotation arrives.
+					return canRotate(preview);
 				case 'view.fov':
 					return THREE.MathUtils.degToRad(preview.camPers.fov);
 				case 'view.frustum': {
@@ -600,6 +653,13 @@
 			const quat = new THREE.Quaternion();
 			const scale = new THREE.Vector3();
 			m.decompose(pos, quat, scale);
+
+			// The driver turned the view: release a locked side view so Blockbench shows
+			// the new orientation and mouse orbiting works again. Pan and zoom keep the
+			// orientation, so they leave the lock in place.
+			if (isAngleLocked(preview) && canRotate(preview) && camera.quaternion.angleTo(quat) > UNLOCK_ANGLE_EPS) {
+				unlockAngle(preview);
+			}
 
 			const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(quat);
 			// Keep the orbit target on the view axis so Blockbench's controls.update()
@@ -858,8 +918,8 @@
 			levelCamera(camera);
 
 			const rot = (get('spacemouse_rotate_speed') || 0) * 2.5 * dt;
-			if ((v.rx || v.rz) && rot) {
-				if (preview.isOrtho && preview.angle != null && typeof preview.setLockedAngle === 'function') preview.setLockedAngle();
+			if ((v.rx || v.rz) && rot && canRotate(preview)) {
+				unlockAngle(preview);
 				controls.rotateLeft(v.rz * rot * inv('spacemouse_invert_spin'));
 				controls.rotateUp(v.rx * rot * inv('spacemouse_invert_tilt'));
 			}
@@ -958,7 +1018,7 @@
 		author: 'Enes ÇALDIR',
 		icon: '3d_rotation',
 		description: 'Smooth 6DoF viewport navigation with 3Dconnexion SpaceMouse devices, using the 3DxWare navigation engine (with direct WebHID fallback).',
-		version: '2.1.0',
+		version: '2.2.0',
 		variant: 'both',
 		min_version: '4.8.0',
 		tags: ['Utility', 'Workflow'],
@@ -968,6 +1028,7 @@
 		bug_tracker: 'https://github.com/ecaldir/blockbench-spacemouse/issues',
 		onload() {
 			createSettings();
+			patchPreviewPresets();
 
 			const connectAction = new Action('spacemouse_connect', {
 				name: 'Connect SpaceMouse',
@@ -1003,6 +1064,7 @@
 		},
 		onunload() {
 			stopAll();
+			unpatchPreviewPresets();
 			if (Hid.available()) {
 				navigator.hid.removeEventListener('connect', onHidConnect);
 				navigator.hid.removeEventListener('disconnect', onHidDisconnect);

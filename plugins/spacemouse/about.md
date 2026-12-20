@@ -9,5 +9,6 @@ Navigate the Blockbench viewport with a 3Dconnexion SpaceMouse, using the same 3
 ## Tips
 - Turn on *Lock horizon* in 3Dconnexion Properties to keep the view upright.
 - Dragging with the mouse levels a rolled view again.
+- Rotating with the SpaceMouse unlocks a side view picked with the X/Y/Z view gizmo. Pan and zoom keep it locked.
 
 [Source and issues on GitHub](https://github.com/ecaldir/blockbench-spacemouse)
