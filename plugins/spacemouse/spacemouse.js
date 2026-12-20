@@ -70,6 +70,11 @@
 			description: 'Rotating with the SpaceMouse in a locked side view (picked with the X/Y/Z view gizmo) unlocks it, like dragging the gizmo does. When off, locked side views only pan and zoom.',
 			type: 'toggle', value: true,
 		});
+		addSetting('spacemouse_unlock_keep_ortho', {
+			name: 'SpaceMouse: Keep orthographic view when unlocking',
+			description: 'When rotating unlocks a side view, stay in orthographic projection. When off, the view switches to perspective, like dragging the view gizmo does.',
+			type: 'toggle', value: false,
+		});
 		// Direct-HID tuning (driver mode is tuned in 3Dconnexion Properties)
 		addSetting('spacemouse_pan_speed', { name: 'SpaceMouse (direct): Pan speed', type: 'number', value: 1, min: 0, max: 10, step: 0.1 });
 		addSetting('spacemouse_zoom_speed', { name: 'SpaceMouse (direct): Zoom speed', type: 'number', value: 1, min: 0, max: 10, step: 0.1 });
@@ -99,16 +104,26 @@
 	// Side views picked with the view gizmo (X/Y/Z) lock the orthographic camera to
 	// an axis: Blockbench sets preview.angle and turns off orbiting. SpaceMouse
 	// rotation unlocks such a view (unless turned off in settings), like dragging the
-	// gizmo does, but keeps the orthographic projection.
+	// gizmo does. It stays orthographic, or switches to perspective like the gizmo,
+	// depending on the "Keep orthographic view when unlocking" setting.
 	function isAngleLocked(preview) {
 		return preview.angle != null;
 	}
 	function canRotate(preview) {
 		return !isAngleLocked(preview) || get('spacemouse_unlock_views') !== false;
 	}
+	// Returns true when the view switched to perspective: preview.camera is then a
+	// different camera, placed by Blockbench to show the model at the same size.
 	function unlockAngle(preview) {
-		if (!isAngleLocked(preview) || typeof preview.setLockedAngle !== 'function') return;
+		if (!isAngleLocked(preview) || typeof preview.setLockedAngle !== 'function') return false;
+		if (get('spacemouse_unlock_keep_ortho') === false && preview.isOrtho && typeof preview.setProjectionMode === 'function') {
+			// setProjectionMode aims the new camera with lookAt(target, camera.up).
+			preview.camPers.up.copy(preview.camOrtho.up);
+			preview.setProjectionMode(false, true); // also unlocks the angle
+			return true;
+		}
 		preview.setLockedAngle();
+		return false;
 	}
 
 	function triggerAction(id) {
@@ -377,6 +392,9 @@
 		frameRaf: null,
 		fitRaf: null,
 		frameTime: 0,
+		// Set when a motion switched a locked orthographic view to perspective:
+		// { scale } maps the driver's orthographic camera distance to the perspective one.
+		projSwitch: null,
 		pivot: null,         // THREE.Vector3
 		pivotVisible: false,
 		pivotMesh: null,
@@ -572,6 +590,7 @@
 			switch (prop) {
 				case 'motion':
 					this.moving = !!value;
+					this.projSwitch = null;
 					if (this.moving) this.startFrames(); else this.stopFrames();
 					return null;
 				case 'transaction':
@@ -614,7 +633,18 @@
 					const c = preview.camOrtho;
 					const width = value[3] - value[0];
 					if (width > 1e-9) {
-						c.zoom = (c.right - c.left) / width;
+						const zoom = (c.right - c.left) / width;
+						// The driver still zooms the orthographic view it started this motion
+						// with: turn the zoom into a dolly of the perspective camera. Folding it
+						// into the scale keeps it when the next driver pose is scaled.
+						if (this.projSwitch && !preview.isOrtho && c.zoom > 0) {
+							const controls = preview.controls;
+							const dolly = c.zoom / zoom;
+							this.projSwitch.scale *= dolly;
+							preview.camPers.position.sub(controls.target)
+								.multiplyScalar(dolly).add(controls.target);
+						}
+						c.zoom = zoom;
 						c.updateProjectionMatrix();
 					}
 					if (!this.moving) this.scheduleFit();
@@ -646,7 +676,7 @@
 		},
 
 		applyViewMatrix(preview, elements) {
-			const camera = preview.camera;
+			let camera = preview.camera;
 			const controls = preview.controls;
 			const m = new THREE.Matrix4().fromArray(elements);
 			const pos = new THREE.Vector3();
@@ -658,7 +688,24 @@
 			// the new orientation and mouse orbiting works again. Pan and zoom keep the
 			// orientation, so they leave the lock in place.
 			if (isAngleLocked(preview) && canRotate(preview) && camera.quaternion.angleTo(quat) > UNLOCK_ANGLE_EPS) {
-				unlockAngle(preview);
+				const orthoDist = camera.position.distanceTo(controls.target);
+				if (unlockAngle(preview)) {
+					camera = preview.camera;
+					const persDist = camera.position.distanceTo(controls.target);
+					if (orthoDist > 1e-6 && persDist > 1e-6) this.projSwitch = { scale: persDist / orthoDist };
+				}
+			}
+			// The driver began this motion with the orthographic camera, which sits much
+			// farther away than the perspective one. Until it reads the perspective camera
+			// again, scale its poses about the pivot so the view keeps its framing.
+			// Poses already near the perspective camera mean it has caught up.
+			if (this.projSwitch && !preview.isOrtho) {
+				const ref = this.pivot || controls.target;
+				const k = this.projSwitch.scale;
+				const ratio = pos.distanceTo(ref) / Math.max(camera.position.distanceTo(ref), 1e-6);
+				if (Math.abs(Math.log(ratio * k)) < Math.abs(Math.log(ratio))) {
+					pos.sub(ref).multiplyScalar(k).add(ref);
+				}
 			}
 
 			const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(quat);
@@ -913,13 +960,15 @@
 			if (!v.tx && !v.ty && !v.tz && !v.rx && !v.rz) return;
 
 			const inv = id => (get(id) ? -1 : 1);
+			const rot = (get('spacemouse_rotate_speed') || 0) * 2.5 * dt;
+			const rotating = (v.rx || v.rz) && rot && canRotate(preview);
+			// Unlock first: switching to perspective changes preview.camera.
+			if (rotating) unlockAngle(preview);
 			const camera = preview.camera;
 			const controls = preview.controls;
 			levelCamera(camera);
 
-			const rot = (get('spacemouse_rotate_speed') || 0) * 2.5 * dt;
-			if ((v.rx || v.rz) && rot && canRotate(preview)) {
-				unlockAngle(preview);
+			if (rotating) {
 				controls.rotateLeft(v.rz * rot * inv('spacemouse_invert_spin'));
 				controls.rotateUp(v.rx * rot * inv('spacemouse_invert_tilt'));
 			}
