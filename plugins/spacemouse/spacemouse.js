@@ -1,5 +1,5 @@
 /**
- * SpaceMouse Navigation for Blockbench  v2.0.0
+ * SpaceMouse Navigation for Blockbench  v2.1.0
  *
  * Two input paths:
  *
@@ -36,10 +36,11 @@
 	 * ==================================================================== */
 
 	const created = { settings: [], actions: [] };
-	let settingCategory = 'general';
 
+	// All settings belong to the plugin, so Blockbench lists them on the plugin's
+	// Settings tab in File > Plugins. No separate settings category is added.
 	function addSetting(id, opts) {
-		const s = new Setting(id, Object.assign({ category: settingCategory }, opts));
+		const s = new Setting(id, Object.assign({ category: 'preview' }, opts, { plugin: PLUGIN_ID }));
 		created.settings.push(s);
 		return s;
 	}
@@ -49,12 +50,6 @@
 	}
 
 	function createSettings() {
-		if (typeof Settings !== 'undefined' && typeof Settings.addCategory === 'function') {
-			try {
-				Settings.addCategory(PLUGIN_ID, { name: 'SpaceMouse' });
-				settingCategory = PLUGIN_ID;
-			} catch (e) { /* fall back to general */ }
-		}
 		addSetting('spacemouse_enabled', { name: 'SpaceMouse: Enabled', type: 'toggle', value: true, onChange: () => restart() });
 		addSetting('spacemouse_mode', {
 			name: 'SpaceMouse: Input mode',
@@ -62,6 +57,12 @@
 			type: 'select', value: 'auto',
 			options: { auto: 'Auto (driver, fall back to direct)', driver: '3DxWare driver only', hid: 'Direct HID only' },
 			onChange: () => restart(),
+		});
+		addSetting('spacemouse_fit_target', {
+			name: 'SpaceMouse: Fit and named views frame',
+			description: 'What Fit and the named views (Front, Top, Right, ...) zoom to.',
+			type: 'select', value: 'all',
+			options: { all: 'All visible parts', selection: 'Selected parts (all visible parts if nothing is selected)' },
 		});
 		addSetting('spacemouse_show_pivot', { name: 'SpaceMouse: Show rotation pivot (driver mode)', type: 'toggle', value: true });
 		// Direct-HID tuning (driver mode is tuned in 3Dconnexion Properties)
@@ -104,8 +105,23 @@
 		return [box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z];
 	}
 
+	// Selected elements, including everything inside selected groups. Selecting a
+	// group in the outliner selects the group only (its children are unselected),
+	// so Outliner.selected alone misses them.
+	function selectedElements() {
+		const out = new Set(Outliner.selected || []);
+		let groups = typeof Group === 'undefined' ? [] : (Group.multi_selected || Group.selected || []);
+		if (!Array.isArray(groups)) groups = [groups];
+		for (const group of groups) {
+			if (group && typeof group.forEachChild === 'function') {
+				group.forEachChild(child => { if (child && child.mesh) out.add(child); });
+			}
+		}
+		return [...out];
+	}
+
 	function elementMeshes(onlySelected) {
-		const list = onlySelected ? Outliner.selected : Outliner.elements;
+		const list = onlySelected ? selectedElements() : Outliner.elements;
 		const out = [];
 		for (const el of list || []) {
 			if (el && el.mesh && el.visibility !== false && el.mesh.visible !== false) out.push(el.mesh);
@@ -125,6 +141,102 @@
 	let pointerClient = null;
 	function onPointerMove(e) {
 		pointerClient = { x: e.clientX, y: e.clientY };
+		if (!levelDrag) return;
+		if (!e.buttons) { levelDrag = null; return; }
+		const moved = Math.hypot(e.clientX - levelDrag.x, e.clientY - levelDrag.y);
+		levelDrag.x = e.clientX;
+		levelDrag.y = e.clientY;
+		if (moved > 0 && easeCameraUp(levelDrag.camera, moved / LEVEL_DRAG_PX)) levelDrag = null;
+	}
+
+	// Driver mode can leave the camera rolled or upside down (see applyViewMatrix).
+	// Direct HID mode orbits like Blockbench and assumes an upright camera.
+	// Mouse input levels it gradually instead (see onPointerDown).
+	function levelCamera(camera) {
+		if (camera && camera.up.y < 0.999999) camera.up.set(0, 1, 0);
+	}
+	// Frame the model in the preview, keeping the current view direction. Depending
+	// on the "Fit and named views frame" setting this is all visible parts, or the
+	// selected parts when there is a visible selection.
+	// The distance (perspective) or zoom (orthographic) is solved from the model's
+	// bounding box as seen through Blockbench's own camera, so it fills the viewport
+	// with a small margin, whatever size or aspect ratio the viewport has.
+	const FIT_MARGIN = 1.15;
+	function fitToModel(preview) {
+		let meshes = get('spacemouse_fit_target') === 'selection' ? elementMeshes(true) : [];
+		if (!meshes.length) meshes = elementMeshes(false);
+		const box = boundsOf(meshes);
+		if (box.isEmpty()) return;
+		const camera = preview.camera;
+		const controls = preview.controls;
+		const center = box.getCenter(new THREE.Vector3());
+		const toView = camera.quaternion.clone().invert();
+		const back = new THREE.Vector3(0, 0, 1).applyQuaternion(camera.quaternion);
+
+		const pers = preview.camPers;
+		const tanV = Math.tan(THREE.MathUtils.degToRad(pers.fov) / 2) / FIT_MARGIN;
+		const tanH = tanV * pers.aspect;
+		let halfW = 0, halfH = 0, depth = 0, dist = 0;
+		const corner = new THREE.Vector3();
+		for (let i = 0; i < 8; i++) {
+			corner.set(
+				i & 1 ? box.max.x : box.min.x,
+				i & 2 ? box.max.y : box.min.y,
+				i & 4 ? box.max.z : box.min.z
+			).sub(center).applyQuaternion(toView);
+			halfW = Math.max(halfW, Math.abs(corner.x));
+			halfH = Math.max(halfH, Math.abs(corner.y));
+			depth = Math.max(depth, corner.z);
+			// Camera sits at center + back * dist; this corner is (dist - z) in front of it.
+			dist = Math.max(dist, corner.z + Math.abs(corner.x) / tanH, corner.z + Math.abs(corner.y) / tanV);
+		}
+
+		if (preview.isOrtho) {
+			const c = preview.camOrtho;
+			const zoom = Math.min(
+				(c.right - c.left) / (2 * Math.max(halfW, 1e-3) * FIT_MARGIN),
+				(c.top - c.bottom) / (2 * Math.max(halfH, 1e-3) * FIT_MARGIN)
+			);
+			if (isFinite(zoom) && zoom > 0) {
+				c.zoom = zoom;
+				c.updateProjectionMatrix();
+			}
+			// Keep the camera well outside the model so nothing is clipped.
+			dist = Math.max(camera.position.distanceTo(controls.target), depth + c.near + 16);
+		} else {
+			dist = Math.max(dist, depth + pers.near * 2);
+		}
+		camera.position.copy(center).addScaledVector(back, dist);
+		camera.updateMatrixWorld(true);
+		controls.target.copy(center);
+	}
+
+	// Level the camera gradually while the user drags in a preview, instead of
+	// snapping it upright on click: a plain click must never move the view.
+	// The roll eases out over LEVEL_DRAG_PX pixels of mouse movement.
+	const LEVEL_DRAG_PX = 300;
+	const WORLD_UP = new THREE.Vector3(0, 1, 0);
+	let levelDrag = null; // { camera, x, y }
+	function easeCameraUp(camera, t) {
+		const up = camera.up;
+		const angle = Math.acos(Math.max(-1, Math.min(1, up.y)));
+		if (angle < 1e-4) { up.copy(WORLD_UP); return true; }
+		const axis = new THREE.Vector3().crossVectors(up, WORLD_UP);
+		// Upside down: up and world up are opposite, so roll around the view axis.
+		if (axis.lengthSq() < 1e-10) camera.getWorldDirection(axis);
+		up.applyAxisAngle(axis.normalize(), angle * Math.min(t, 1)).normalize();
+		return t >= 1;
+	}
+	function onPointerDown(e) {
+		levelDrag = null;
+		if (!(e.target instanceof HTMLCanvasElement)) return;
+		const preview = (Preview.all || []).find(p => p.canvas === e.target);
+		if (preview && preview.camera.up.y < 0.999999) {
+			levelDrag = { camera: preview.camera, x: e.clientX, y: e.clientY };
+		}
+	}
+	function onPointerUp() {
+		levelDrag = null;
 	}
 
 	/* ======================================================================
@@ -212,6 +324,7 @@
 		active: false,       // controller created and ready
 		moving: false,
 		frameRaf: null,
+		fitRaf: null,
 		frameTime: 0,
 		pivot: null,         // THREE.Vector3
 		pivotVisible: false,
@@ -308,6 +421,10 @@
 		stopFrames() {
 			if (this.frameRaf !== null) cancelAnimationFrame(this.frameRaf);
 			this.frameRaf = null;
+			if (this.fitRaf != null && !this.active) {
+				cancelAnimationFrame(this.fitRaf);
+				this.fitRaf = null;
+			}
 		},
 
 		/* ---------- RPC dispatch from the navigation library ---------- */
@@ -377,6 +494,10 @@
 					return box.isEmpty() ? [-8, 0, -8, 8, 16, 8] : boxToArray(box);
 				}
 				case 'selection.empty':
+					// The driver's Fit and named views frame the selection when there is one.
+					// With "All visible parts" chosen, report no selection so they frame the
+					// whole model instead.
+					if (get('spacemouse_fit_target') !== 'selection') return true;
 					return elementMeshes(true).length === 0;
 				case 'selection.extents': {
 					const box = boundsOf(elementMeshes(true));
@@ -434,6 +555,7 @@
 			switch (prop) {
 				case 'view.affine':
 					this.applyViewMatrix(preview, value);
+					if (!this.moving) this.scheduleFit();
 					return null;
 				case 'view.extents': {
 					const c = preview.camOrtho;
@@ -442,6 +564,7 @@
 						c.zoom = (c.right - c.left) / width;
 						c.updateProjectionMatrix();
 					}
+					if (!this.moving) this.scheduleFit();
 					return null;
 				}
 				case 'view.fov':
@@ -455,6 +578,19 @@
 		},
 
 		/* ---------- camera ---------- */
+
+		// View changes outside of a motion come from driver commands: Fit and the
+		// named views (Front, Top, Right, ...). The driver's framing doesn't match
+		// Blockbench's viewport, so keep its view direction and re-frame the model
+		// ourselves once the command's writes for this frame are done.
+		scheduleFit() {
+			if (this.fitRaf != null) return;
+			this.fitRaf = requestAnimationFrame(() => {
+				this.fitRaf = null;
+				const preview = currentPreview();
+				if (preview && !this.moving) fitToModel(preview);
+			});
+		},
 
 		applyViewMatrix(preview, elements) {
 			const camera = preview.camera;
@@ -477,6 +613,15 @@
 
 			camera.position.copy(pos);
 			camera.quaternion.copy(quat);
+			// Make the camera's up vector follow the pose the driver wrote. Blockbench's
+			// controls.update() re-orients the camera with lookAt(target, camera.up) every
+			// render; with a fixed world-up it strips roll and flips the view when the
+			// model is turned over the top. The driver keeps navigating from its own
+			// (rolled / upside-down) pose, so the screen and the driver disagree and the
+			// controls feel mirrored after turning the model ~180°. Keeping up in sync
+			// makes Blockbench show exactly what the driver computes, so every motion is
+			// relative to the view on screen.
+			camera.up.set(0, 1, 0).applyQuaternion(quat);
 			camera.updateMatrixWorld(true);
 			controls.target.copy(pos).addScaledVector(forward, dist);
 		},
@@ -710,6 +855,7 @@
 			const inv = id => (get(id) ? -1 : 1);
 			const camera = preview.camera;
 			const controls = preview.controls;
+			levelCamera(camera);
 
 			const rot = (get('spacemouse_rotate_speed') || 0) * 2.5 * dt;
 			if ((v.rx || v.rz) && rot) {
@@ -812,7 +958,7 @@
 		author: 'Enes ÇALDIR',
 		icon: '3d_rotation',
 		description: 'Smooth 6DoF viewport navigation with 3Dconnexion SpaceMouse devices, using the 3DxWare navigation engine (with direct WebHID fallback).',
-		version: '2.0.0',
+		version: '2.1.0',
 		variant: 'both',
 		min_version: '4.8.0',
 		tags: ['Utility', 'Workflow'],
@@ -849,7 +995,9 @@
 			}
 			window.addEventListener('focus', onWindowFocus);
 			window.addEventListener('blur', onWindowBlur);
-			document.addEventListener('pointermove', onPointerMove, { passive: true });
+			document.addEventListener('pointermove', onPointerMove, { capture: true, passive: true });
+			document.addEventListener('pointerdown', onPointerDown, { capture: true, passive: true });
+			document.addEventListener('pointerup', onPointerUp, { capture: true, passive: true });
 
 			start(false);
 		},
@@ -861,7 +1009,9 @@
 			}
 			window.removeEventListener('focus', onWindowFocus);
 			window.removeEventListener('blur', onWindowBlur);
-			document.removeEventListener('pointermove', onPointerMove);
+			document.removeEventListener('pointermove', onPointerMove, { capture: true });
+			document.removeEventListener('pointerdown', onPointerDown, { capture: true });
+			document.removeEventListener('pointerup', onPointerUp, { capture: true });
 			if (Driver.pivotMesh) {
 				if (Driver.pivotMesh.parent) Driver.pivotMesh.parent.remove(Driver.pivotMesh);
 				Driver.pivotMesh.geometry.dispose();

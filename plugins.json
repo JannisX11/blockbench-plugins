@@ -1890,7 +1890,7 @@
 		"icon": "3d_rotation",
 		"description": "Smooth 6DoF viewport navigation with 3Dconnexion SpaceMouse devices, using the 3DxWare navigation engine (with direct WebHID fallback).",
 		"tags": ["Utility", "Workflow"],
-		"version": "2.0.0",
+		"version": "2.1.0",
 		"min_version": "4.8.0",
 		"variant": "both",
 		"creation_date": "2026-12-20",
