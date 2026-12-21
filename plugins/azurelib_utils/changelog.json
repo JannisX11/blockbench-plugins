@@ -322,7 +322,8 @@
 					"Fixes the armor preview player model showing up in other open projects. Each armor project now keeps its own preview player, shown only while its tab is open.",
 					"Fixes AzureLib model settings, such as the object type, carrying over between open projects.",
 					"Fixes opening a saved armor project sometimes loading the armor template a second time.",
-					"Hides the armor preview player in Display mode so it no longer overlaps Blockbench's reference model."
+					"Hides the armor preview player in Display mode so it no longer overlaps Blockbench's reference model.",
+					"Fixes the Graph Editor showing a blank graph for AzureLib models."
 				]
 			}
 		]
