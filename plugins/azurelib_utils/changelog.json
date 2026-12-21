@@ -310,13 +310,19 @@
 					"Ground IK targets now cast down onto the preview ground like AzIkTargets.ground in code",
 					"Adds Invert Faces for cubes in AzureLib models, set from the Element panel or the cube right-click menu. An inverted cube is turned inside out (seen from inside, hidden from outside) for rooms, mouths, shells and skyboxes, without needing negative cube dimensions.",
 					"Inverted cubes preview inside out in Blockbench. While a model has one, the preview hides back faces the way entities do in game. Change this under Settings > AzureLib > Preview back faces.",
-					"Inverted cubes export to the .geo.json as \"azurelib:invert_faces\": true and are restored when the .geo.json is opened again (requires an AzureLib version with inverted cube support)."
+					"Inverted cubes export to the .geo.json as \"azurelib:invert_faces\": true and are restored when the .geo.json is opened again (requires an AzureLib version with inverted cube support).",
+					"Adds a Textures option to the AzureLib Model Settings dialog to choose Multiple Textures or Single Texture per project. The choice is saved in the .bbmodel and can also be changed under Project settings.",
+					"Switching a project to Single Texture keeps each face's assigned texture, so switching back to Multiple Textures restores them."
 				]
 			},
 			{
 				"title": "Fixes",
 				"list": [
-					"Fix 900039 to Item Display outputs, all my test exports are working, please stop breaking :'("
+					"Fix 900039 to Item Display outputs, all my test exports are working, please stop breaking :'(",
+					"Fixes the armor preview player model showing up in other open projects. Each armor project now keeps its own preview player, shown only while its tab is open.",
+					"Fixes AzureLib model settings, such as the object type, carrying over between open projects.",
+					"Fixes opening a saved armor project sometimes loading the armor template a second time.",
+					"Hides the armor preview player in Display mode so it no longer overlaps Blockbench's reference model."
 				]
 			}
 		]

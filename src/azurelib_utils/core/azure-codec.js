@@ -29,6 +29,7 @@ import {
 import { ensureSettingsCategory, registerMeshImport, unregisterMeshImport } from './azure-mesh-import.js';
 import { injectInvertFaces, registerInvertFaces, unregisterInvertFaces } from './azure-invert-faces.js';
 import { RigStore } from '../rig/azure-rig-state.js';
+import { registerTextureMode, unregisterTextureMode } from './azure-texture-mode.js';
 
 const invertMolang = globalThis.invertMolang || localInvert;
 const OFFSET_Y = 8.0; // BB changed how it's grid is centered in like 4.8 so this is needed.
@@ -122,6 +123,7 @@ export function registerAzureCodec() {
   bedrockCodec.on('compile', handleBedrockCompile);
   registerMeshSupport();
   registerMeshImport();
+  registerTextureMode();
   registerInvertFaces(azureFormat, ensureSettingsCategory());
 
   registerAzureAnimationFormat();
@@ -147,6 +149,7 @@ export function unregisterAzureCodec() {
   projectCodec?.events?.parse?.remove?.(handleProjectParse);
   bedrockCodec?.events?.compile?.remove?.(handleBedrockCompile);
   unregisterInvertFaces(format);
+  unregisterTextureMode();
   unregisterMeshImport();
   unregisterMeshSupport();
 
@@ -198,7 +201,7 @@ function handleProjectParse(event) {
       console.warn('[AzureLib] Converted deprecated AZURE_ITEM_BLOCK -> AZURE_ENTITY');
     }
 
-    onSettingsChanged();
+    onSettingsChanged({ fromLoad: true });
 
     if (wasDeprecated && !hasNotifiedConversion) {
       hasNotifiedConversion = true;
