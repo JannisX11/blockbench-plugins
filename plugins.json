@@ -1,16 +1,29 @@
-{
 	"animated_reference_models": {
-	"title": "Animated Reference Models",
-	"icon": "movie",
-	"author": "Muta & ChatGPT",
-	"description": "Preview and synchronize animations from other open Blockbench projects as transformable reference models.",
-	"tags": ["Animation", "Workflow", "Utility"],
-	"version": "1.0.0",
-	"min_version": "5.0.0",
-	"variant": "both",
-	"creation_date": "2026-10-03",
-	"has_changelog": true
+		"title": "Animated Reference Models",
+		"icon": "movie",
+		"author": "Muta & ChatGPT",
+		"description": "Preview and synchronize animations from other open Blockbench projects as transformable reference models.",
+		"tags": ["Animation", "Workflow", "Utility"],
+		"version": "1.0.0",
+		"min_version": "5.0.0",
+		"variant": "both",
+		"creation_date": "2026-10-03",
+		"has_changelog": true
 	},
+	"dnt_exporter": {
+		"title": "DNT Model Exporter",
+		"icon": "archive",
+		"author": "rainforest2333",
+		"description": "Export and import .dnt files: a ZIP container holding the model JSON and texture PNGs, flat with no folders",
+		"tags": ["Exporter", "Importer", "Packaging"],
+		"version": "1.2.0",
+		"variant": "both",
+		"min_version": "4.8.0",
+		"new_repository_format": true,
+		"repository": "https://github.com/rainforest2333/blockbench-plugins",
+		"bug_tracker": "https://github.com/rainforest2333/blockbench-plugins/issues"
+	},
+
 	"palette_swap": {
 		"title": "Palette Swap",
 		"author": "Cmetanochkaa (Cmetanochka Creations)",
