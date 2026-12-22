@@ -1,4 +1,7 @@
 let fs, actions, watching, message, styles, unwatchAction, rewatchAction
+let imports = []
+let devTheme, originalTheme
+let themeLocks = []
 
 const id = "live_dev_reloader"
 const name = "Live Dev Reloader"
@@ -10,7 +13,7 @@ Plugin.register(id, {
   author: "Ewan Howell",
   description: "Edit plugins and themes live in any text editor and have them automatically update in Blockbench.",
   tags: ["Plugins", "Themes", "Blockbench"],
-  version: "1.1.0",
+  version: "1.2.0",
   min_version: "5.0.0",
   variant: "desktop",
   website: "https://ewanhowell.com/plugins/live-dev-reloader/",
@@ -33,6 +36,14 @@ Plugin.register(id, {
             type: "Plugin or Theme",
           }, files => watch(files[0].path))
         }
+      }),
+      new Action("live_dev_reloader_theme_options", {
+        plugin: id,
+        name: "Configure watched theme options",
+        icon: "tune",
+        description: "Set the options of the watched theme",
+        condition: () => devTheme?.options && CustomTheme.selected === devTheme,
+        click: configureThemeOptions
       }),
       toggle = new Toggle("live_dev_reloader_persist", {
         name: "Persist after restart",
@@ -112,8 +123,16 @@ function unwatch(type) {
     fs.unwatchFile(watching)
     fs.unwatchFile(PathModule.join(PathModule.dirname(watching), "about.md"))
   }
+  watchImports([])
   styles?.delete()
   message?.close()
+  unlockThemes()
+  if (CustomTheme.selected === devTheme) {
+    CustomTheme.selected = originalTheme
+    CustomTheme.updateSettings()
+    resizeWindow()
+  }
+  devTheme = null
   if (type === "force") localStorage.removeItem("live_dev_reloader_file")
   else if (type === "manual") {
     localStorage.setItem("live_dev_reloader_stopped", true)
@@ -169,26 +188,13 @@ async function update(curr, prev, main, first) {
       plugin.reload()
       console.log(`Plugin reloaded: ${id}`)
     } else {
-      let css = fs.readFileSync(watching)
-      let name
+      if (CustomTheme.selected !== devTheme) originalTheme = CustomTheme.selected
+      const source = fs.readFileSync(watching, "utf-8")
+      let data
       if (watching.endsWith(".bbtheme")) {
         try {
-          const data = JSON.parse(css)
-          name = data.name
-          css = `body{`
-          if (data.main_font) css += `--font-custom-main: ${data.main_font};`
-          if (data.headline_font) css += `--font-custom-headline: ${data.headline_font};`
-          if (data.code_font) css += `--font-custom-code: ${data.code_font};`
-          if (data.colors) for (const [id, col] of Object.entries(data.colors)) {
-            css += `--color-${id}: ${col} !important;`
-          }
-          css += "}"
-          if (data.borders) {
-            const borders = (await fetch("css/general.css").then(e => e.text()).catch(() => "")).match(/(?<=\/\* Theme Borders \*\/)(?:.|\r\n|\r)*?(?=\/\*|$)/)
-            if (borders) css += borders[0].replace(/([\n\r\t]|\.theme_borders)/g, "")
-            css += "body #plugin_list > li {border: 1px solid var(--color-border);margin: 0;"
-          }
-          css += data.css ?? ""
+          data = JSON.parse(source)
+          data.option_values = devTheme?.option_values ?? {}
         } catch (err) {
           return message = Blockbench.showMessageBox({
             title: "Invalid JSON",
@@ -198,10 +204,105 @@ async function update(curr, prev, main, first) {
             if (button === 0) unwatch("force")
           })
         }
+      } else data = { css: source, option_values: devTheme?.option_values ?? {} }
+      const files = []
+      const remote = new Set()
+      try {
+        data.css = inlineImports(data.css ?? "", PathModule.dirname(watching), files, remote, [PathModule.resolve(watching)])
+      } catch (err) {
+        watchImports(files)
+        return message = Blockbench.showMessageBox({
+          title: "Invalid import",
+          message: `${err.message}\n\nTheme location: <code>${watching}</code>`,
+          buttons: ["Stop Watching", "dialog.close"]
+        }, button => {
+          if (button === 0) unwatch("force")
+        })
       }
-      styles = Blockbench.addCSS(css)
+      watchImports(files)
+      if (remote.size) styles = Blockbench.addCSS(Array.from(remote).join("\n"), "")
+      devTheme = new CustomTheme(data)
+      CustomTheme.selected = devTheme
+      CustomTheme.updateSettings()
+      lockThemes()
       resizeWindow()
-      console.log(`Theme reloaded: ${name ?? PathModule.basename(watching).split(".").slice(0, -1).join(".")}`)
+      console.log(`Theme reloaded: ${devTheme.name || PathModule.basename(watching).split(".").slice(0, -1).join(".")}`)
     }
   }
+}
+
+function inlineImports(css, dir, files, remote, stack) {
+  return css.replace(/\/\*[\s\S]*?\*\/|@import\s+(?:url\(\s*)?(["']?)([^"')\s;]+)\1\s*\)?([^;]*);/g, (match, quote, url, conditions) => {
+    if (!url) return ""
+    if (/^(?:[a-z][a-z\d+.-]+:|\/\/)/i.test(url)) {
+      remote.add(match)
+      return ""
+    }
+    const file = PathModule.resolve(dir, url)
+    const from = `\n\nImported from: <code>${stack.at(-1)}</code>`
+    if (stack.includes(file)) throw new Error(`Circular import of <code>${file}</code>${from}`)
+    if (!files.includes(file)) files.push(file)
+    if (!fs.existsSync(file)) throw new Error(`File not found: <code>${file}</code>${from}`)
+    conditions = conditions.trim()
+    if (/^(?:layer|supports)\b/.test(conditions)) throw new Error(`Unsupported import condition <code>${conditions}</code> on <code>${url}</code>${from}`)
+    const content = inlineImports(fs.readFileSync(file, "utf-8"), PathModule.dirname(file), files, remote, stack.concat(file))
+    return conditions ? `@media ${conditions} {${content}}` : content
+  })
+}
+
+function watchImports(files) {
+  for (const file of imports) if (!files.includes(file)) fs.unwatchFile(file)
+  for (const file of files) if (!imports.includes(file)) fs.watchFile(file, { interval: 100 }, () => update({ mtime: 1 }, { mtime: 0 }))
+  imports = files
+}
+
+function lockThemes() {
+  if (themeLocks.length) return
+  if (Dialog.open === CustomTheme.dialog) CustomTheme.dialog.close()
+  for (const [target, key, text] of [
+    [CustomTheme.dialog, "show", "The theme dialog can't be opened"],
+    [CustomTheme, "import", "Themes can't be imported"],
+    [CustomTheme.prototype, "load", "Themes can't be changed"],
+    [CustomTheme.prototype, "openOptions", "Theme options can't be opened"]
+  ]) {
+    const original = target[key]
+    target[key] = () => themesLocked(text)
+    themeLocks.push(() => target[key] = original)
+  }
+}
+
+function unlockThemes() {
+  for (const unlock of themeLocks) unlock()
+  themeLocks = []
+}
+
+function themesLocked(text) {
+  Blockbench.showMessageBox({
+    title: "Theme dev preview active",
+    message: `${text} while a theme dev preview is active.\n\nPreviewing: <code>${watching}</code>`,
+    buttons: ["Stop Watching", "dialog.close"]
+  }, button => {
+    if (button === 0) unwatch("manual")
+  })
+}
+
+function configureThemeOptions() {
+  const form = {}
+  for (const [key, option] of Object.entries(devTheme.options)) {
+    form[key] = {
+      label: option.name,
+      type: "select",
+      options: option.options,
+      value: devTheme.option_values[key]
+    }
+  }
+  new Dialog("live_dev_reloader_theme_options", {
+    title: "Watched Theme Options",
+    form,
+    singleButton: true,
+    onFormChange(result) {
+      devTheme.option_values = result
+      CustomTheme.updateSettings()
+    }
+  }).show()
 }
