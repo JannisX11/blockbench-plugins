@@ -20,6 +20,8 @@
  * © 2026 AzureDoom — MIT License
  */
 
+import { previewGroupWeights, resetGroupWeightPreview } from '../core/azure-group-weights.js';
+import { restWorldMatrix } from '../core/azure-mesh.js';
 import { RigStore } from './azure-rig-state.js';
 import { blendSpaceWeights } from './azure-rig-math.js';
 import { previewWeight } from '../animation/azure-pose-weights.js';
@@ -975,11 +977,15 @@ export function registerRigPreview() {
     frame: () => {
       if (isActive() && Animator?.open && BlendPreview.active) BlendPreview.display();
       runModifiers();
+      previewGroupWeights(restWorldMatrix);
     },
     render: () => syncOverlay(),
     dirty: () => { overlay.dirty = true; },
     resetSprings: () => springStates.clear(),
-    leaveAnimate: () => { if (BlendPreview.active) BlendPreview.stop(); },
+    leaveAnimate: () => {
+      if (BlendPreview.active) BlendPreview.stop();
+      resetGroupWeightPreview();
+    },
   };
 
   unsubscribe = RigStore.onChange(() => {
@@ -1000,6 +1006,7 @@ export function registerRigPreview() {
 export function unregisterRigPreview() {
   if (!handlers) return;
   BlendPreview.stop();
+  resetGroupWeightPreview();
   Blockbench.removeListener('display_animation_frame', handlers.frame);
   Blockbench.removeListener('render_frame', handlers.render);
   Blockbench.removeListener('finished_edit', handlers.dirty);
@@ -1015,3 +1022,4 @@ export function unregisterRigPreview() {
   overlay.root?.parent?.remove(overlay.root);
   overlay.root = null;
 }
+

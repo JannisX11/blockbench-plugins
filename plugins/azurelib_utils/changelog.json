@@ -312,7 +312,16 @@
 					"Inverted cubes preview inside out in Blockbench. While a model has one, the preview hides back faces the way entities do in game. Change this under Settings > AzureLib > Preview back faces.",
 					"Inverted cubes export to the .geo.json as \"azurelib:invert_faces\": true and are restored when the .geo.json is opened again (requires an AzureLib version with inverted cube support).",
 					"Adds a Textures option to the AzureLib Model Settings dialog to choose Multiple Textures or Single Texture per project. The choice is saved in the .bbmodel and can also be changed under Project settings.",
-					"Switching a project to Single Texture keeps each face's assigned texture, so switching back to Multiple Textures restores them."
+					"Switching a project to Single Texture keeps each face's assigned texture, so switching back to Multiple Textures restores them.",
+					"Adds vertex weighting against regular Blockbench groups. Meshes can deform between bones on different limbs without converting the existing cube-based rig into an armature.",
+					"Adds Assign Group Vertex Weight and Clear Group Vertex Weights in Edit mode for setting or removing influences on selected mesh vertices.",
+					"Adds the Group Weight Brush for painting weights against regular groups, with adjustable radius, strength and target weight, smooth falloff, paint-through support, Ctrl/Cmd to subtract and Shift for reduced intensity. Each stroke supports undo and redo.",
+					"Shows a smooth weight heatmap across mesh faces using Blockbench's native weight colors and material. The heatmap updates while painting and when changing target groups, and the original materials are restored when leaving the brush.",
+					"Group weights are saved in the .bbmodel using group UUIDs, so renaming a group does not lose its assignments. The four strongest influences are normalized for export.",
+					"Exports group-weighted meshes through AzureLib's existing skinned mesh format and restores their weights when importing an AzureLib .geo.json. Unweighted meshes still use poly_mesh and follow their parent group rigidly.",
+					"Previews group-weighted mesh deformation in Animate mode after AzureLib's procedural rig modifiers, including spring bones.",
+					"Adds Validator warnings for missing group weight targets, excessive influences and group skinning export problems.",
+					"Regular cubes, rigid meshes, group-weighted meshes and armatures can coexist in the same project. Blockbench's native armature Weight Brush remains separate. Requires an AzureLib version with polygon mesh and skinning support."
 				]
 			},
 			{
