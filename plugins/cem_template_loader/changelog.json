@@ -1108,5 +1108,18 @@
         ]
       }
     ]
+  },
+  "9.2.1": {
+    "title": "9.2.1",
+    "date": "2026-12-24",
+    "author": "Ewan Howell",
+    "categories": [
+      {
+        "title": "Bug Fixes",
+        "list": [
+          "Fixed the fallback URLs no longer working"
+        ]
+      }
+    ]
   }
 }

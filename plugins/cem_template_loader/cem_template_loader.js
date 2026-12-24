@@ -3,8 +3,8 @@
   const connection = {
     roots: [
       `https://wynem.com/assets`,
-      `https://raw.githubusercontent.com/ewanhowell5195/wynem/main/src/assets`,
-      `https://cdn.jsdelivr.net/gh/ewanhowell5195/wynem/src/assets`
+      `https://raw.githubusercontent.com/ewanhowell5195/wynem/main/public/assets`,
+      `https://cdn.jsdelivr.net/gh/ewanhowell5195/wynem/public/assets`
     ],
     rootIndex: 0
   }
@@ -41,7 +41,7 @@
       author: "Ewan Howell",
       description: description + " Also includes an animation editor, so that you can create custom entity animations.",
       tags: ["Minecraft: Java Edition", "OptiFine", "Templates"],
-      version: "9.2.0",
+      version: "9.2.1",
       min_version: "5.0.0",
       variant: "both",
       creation_date: "2020-02-02",
@@ -65,7 +65,7 @@
   async function fetchData(path, fallback) {
     if (isApp && path === "json/cem_template_models.json" && Plugins.installed.some(e => e.id === id && e.path === "E:\\Programming\\Javascript\\Blockbench\\cem_template_loader\\cem_template_loader.js")) {
       const fs = require("fs")
-      return JSON.parse(fs.readFileSync("E:/Programming/GitHub/wynem/src/assets/json/cem_template_models.json", "utf8"))
+      return JSON.parse(fs.readFileSync("E:/Programming/GitHub/wynem/public/assets/json/cem_template_models.json", "utf8"))
     }
     const currentRoot = connection.rootIndex
     try {
