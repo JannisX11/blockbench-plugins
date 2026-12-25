@@ -20,7 +20,7 @@ BBPlugin.register('creative_mode', {
     author: 'Caio Raphael',
     icon: 'icon.png',
     description: 'Place and remove cubes just like in Minecraft creative mode',
-    version: '1.0.0',
+    version: '1.0.1',
     min_version: '4.8.0',
 	variant: 'both',
     onload() {
@@ -147,10 +147,11 @@ BBPlugin.register('creative_mode', {
             // ];
             // <<<<
 
+            // 'newCube' starts at 'cubeTarget.from', so positive faces need the target's size and negative faces its own size.
             let translation = [
-                face_normal.x * size_cubeTarget[0],
-                face_normal.y * size_cubeTarget[1],
-                face_normal.z * size_cubeTarget[2],
+                face_normal.x * (face_normal.x > 0 ? size_cubeTarget[0] : size_cubeSample[0]),
+                face_normal.y * (face_normal.y > 0 ? size_cubeTarget[1] : size_cubeSample[1]),
+                face_normal.z * (face_normal.z > 0 ? size_cubeTarget[2] : size_cubeSample[2]),
             ];
 
             let newCube = cubeSample.duplicate();
