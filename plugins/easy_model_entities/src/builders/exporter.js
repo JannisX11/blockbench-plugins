@@ -31,6 +31,8 @@ const {
   isSinglePackExport
 } = require('../model/exportTypes');
 
+const MANUAL_RENDER_FIELDS = ['add_ons', 'texture_blends'];
+
 function toJson(value) {
   return JSON.stringify(value, null, 2) + '\n';
 }
@@ -57,9 +59,21 @@ function stampVersion(settings, serverProfile, renderProfile) {
   renderProfile.version = version;
 }
 
-function buildProfiles(settings, textureResolution) {
+function buildMergedRenderProfile(settings, options) {
+  const renderProfile = buildRenderProfile(settings, options.textureResolution,
+      options.addOns);
+  MANUAL_RENDER_FIELDS.forEach((field) => {
+    if (options.existingRenderProfile?.[field] !== undefined) {
+      renderProfile[field] ??= options.existingRenderProfile[field];
+    }
+  });
+
+  return renderProfile;
+}
+
+function buildProfiles(settings, options) {
   const serverProfile = buildServerProfile(settings);
-  const renderProfile = buildRenderProfile(settings, textureResolution);
+  const renderProfile = buildMergedRenderProfile(settings, options);
   stampVersion(settings, serverProfile, renderProfile);
 
   return {serverProfile, renderProfile};
@@ -88,6 +102,14 @@ function textureFiles(textureResolution) {
   }));
 }
 
+function additionalFiles({textureResolution, addOns}) {
+  const files = textureFiles(textureResolution);
+  const paths = new Set(files.map((file) => file.path));
+
+  return [...files,
+    ...(addOns?.files || []).filter((file) => !paths.has(file.path))];
+}
+
 function datapackFiles(settings, serverProfile) {
   return [
     jsonFile('pack.mcmeta', buildDataPackMcmeta(settings)),
@@ -101,7 +123,7 @@ function resourcepackFiles(settings, renderProfile, options) {
     jsonFile('pack.mcmeta', buildResourcePackMcmeta(settings)),
     jsonFile(paths.renderProfile, renderProfile),
     {path: paths.model, content: options.modelBytes, binary: true},
-    ...textureFiles(options.textureResolution)
+    ...additionalFiles(options)
   ];
 }
 
@@ -114,7 +136,7 @@ function packFileNames(settings) {
 
 function buildPackBundle(settings, options) {
   const {serverProfile, renderProfile} = buildProfiles(settings,
-      options.textureResolution);
+      options);
   const exportType = settings.exportType || EXPORT_TYPE_PACKS;
   const fileNames = packFileNames(settings);
   const withDataPack = includesDataPack(exportType);
@@ -122,7 +144,8 @@ function buildPackBundle(settings, options) {
 
   return {
     readme: withDataPack && withResourcePack ? {
-      path: 'README.md', content: buildReadme(settings, fileNames),
+      path: 'README.md', content: buildReadme(settings, fileNames,
+          options.addOns?.entries.length > 0),
       binary: false
     } : null,
     datapack: withDataPack ? datapackFiles(settings, serverProfile) : null,
@@ -136,8 +159,7 @@ function buildPackBundle(settings, options) {
 }
 
 function buildModProjectFiles(settings, options) {
-  const renderProfile = buildRenderProfile(settings,
-      options.textureResolution);
+  const renderProfile = buildMergedRenderProfile(settings, options);
   const paths = dataPaths(settings);
 
   const files = [];
@@ -151,12 +173,13 @@ function buildModProjectFiles(settings, options) {
   files.push(
       jsonFile(paths.renderProfile, renderProfile),
       {path: paths.model, content: options.modelBytes, binary: true},
-      ...textureFiles(options.textureResolution));
+      ...additionalFiles(options));
 
   return {files, serverProfile, renderProfile};
 }
 
 module.exports = {
+  dataPaths,
   buildPackBundle,
   buildModProjectFiles,
   pairingVersion

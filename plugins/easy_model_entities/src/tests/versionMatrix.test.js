@@ -24,16 +24,12 @@ const {
 } = require('../model/versionMatrix');
 
 describe('versionMatrix', () => {
-  test('default version is 1.21.1; all seven versions are enabled', () => {
+  test('default version is 1.21.1; all eight versions are enabled', () => {
     expect(getDefaultVersionId()).toBe('1.21.1');
     const enabled = getVersions().filter((v) => v.enabled).map((v) => v.id);
     expect(enabled).toEqual(
-        ['1.20.1', '1.21.1', '1.21.11', '26.1.2', '26.2', '26.3', '26.4']);
-  });
-
-  test('exposes the full selectable version list', () => {
-    expect(getVersions().map((v) => v.id)).toEqual(
-        ['1.20.1', '1.21.1', '1.21.11', '26.1.2', '26.2', '26.3', '26.4']);
+        ['1.20.1', '1.21.1', '1.21.11', '26.1.2', '26.2', '26.3', '26.4',
+          '26.4.1']);
   });
 
   test('legacy versions use a single integer pack_format', () => {
@@ -76,6 +72,10 @@ describe('versionMatrix', () => {
       data: {packFormat: 129, minFormat: [129, 0], maxFormat: [129, 0]},
       resource: {packFormat: 104, minFormat: [104, 0], maxFormat: [104, 0]}
     });
+  });
+
+  test('26.4.1 keeps the pack formats of 26.4', () => {
+    expect(getPackFormats('26.4.1')).toEqual(getPackFormats('26.4'));
   });
 
   test('unknown versions return no pack formats', () => {

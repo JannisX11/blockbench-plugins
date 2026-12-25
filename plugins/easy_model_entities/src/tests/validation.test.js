@@ -27,6 +27,12 @@ function codes(list) {
 const QUADRUPED_BONES = ['root', 'body', 'head', 'front_left_leg',
   'front_right_leg', 'back_left_leg', 'back_right_leg'];
 
+function validate(settings, context = {}) {
+  return Validator.validateSettings(settings, {
+    hasModel: true, hasTexture: true, boneNames: QUADRUPED_BONES, ...context
+  });
+}
+
 describe('validateSettings', () => {
   test('valid default settings produce no errors', () => {
     const result = Validator.validateSettings(fixtureSettings(), {
@@ -141,34 +147,39 @@ describe('validateSettings', () => {
         expect.arrayContaining(['MISSING_MODEL', 'MISSING_TEXTURE']));
   });
 
-  test('allows multiple textures without warning', () => {
-    const result = Validator.validateSettings(fixtureSettings(), {
-      hasModel: true,
-      hasTexture: true,
-      boneNames: QUADRUPED_BONES
-    });
-    expect(result.valid).toBe(true);
-    expect(codes(result.warnings)).not.toContain('MULTIPLE_TEXTURES');
-  });
-
-  test('warns about performance budgets without blocking', () => {
-    const result = Validator.validateSettings(fixtureSettings(), {
-      hasModel: true,
-      hasTexture: true,
+  test('blocks models above the limits of the mod', () => {
+    const result = validate(fixtureSettings(), {
       textureWidth: 4096,
       textureHeight: 4096,
+      uvWidth: 4096,
+      uvHeight: 64,
       modelFileSize: 5 * 1024 * 1024,
-      cubeCount: 1000,
-      boneCount: 200,
-      hierarchyDepth: 50,
-      boneNames: QUADRUPED_BONES
+      cubeCount: 513,
+      boneCount: 129,
+      hierarchyDepth: 33
+    });
+    expect(codes(result.errors)).toEqual(['LARGE_UV_SIZE', 'LARGE_MODEL',
+      'HIGH_CUBE_COUNT', 'HIGH_BONE_COUNT', 'DEEP_HIERARCHY']);
+    expect(codes(result.warnings)).toEqual(['LARGE_TEXTURE']);
+  });
+
+  test('accepts models at the limits of the mod', () => {
+    const result = validate(fixtureSettings(), {
+      uvWidth: 2048,
+      uvHeight: 2048,
+      modelFileSize: 2 * 1024 * 1024,
+      cubeCount: 512,
+      boneCount: 128,
+      hierarchyDepth: 32
     });
     expect(result.valid).toBe(true);
-    expect(codes(result.warnings)).toEqual(
-        expect.arrayContaining(
-            ['LARGE_TEXTURE', 'LARGE_MODEL', 'HIGH_CUBE_COUNT',
-              'HIGH_BONE_COUNT', 'DEEP_HIERARCHY'])
-    );
+  });
+
+  test('warns about bezier keyframes', () => {
+    const result = validate(fixtureSettings(), {
+      animations: [{name: 'walk', channels: ['rotation'], hasBezier: true}]
+    });
+    expect(codes(result.warnings)).toEqual(['BEZIER_KEYFRAMES']);
   });
 
   test('warns about soft performance budgets without blocking', () => {
@@ -431,22 +442,26 @@ describe('validateSettings', () => {
 });
 
 describe('validateModelLoad', () => {
-  test('keeps only problems that stop the mod from showing the model', () => {
+  test('keeps the problems of the model and leaves out the export settings', () => {
     const settings = fixtureSettings();
     settings.namespace = 'Bad NS';
     settings.rendering.opacity = 2;
-    const errors = Validator.validateModelLoad(settings, {
+    const {errors, warnings} = Validator.validateModelLoad(settings, {
       hasModel: true,
       hasTexture: false,
       textureIssues: [{code: 'INVALID_TEXTURE_LOCATION', message: 'slot 1'}],
       animationCount: 65,
       cubeCount: 1000,
       boneNames: QUADRUPED_BONES.filter((name) => name !== 'head'),
-      geometry: {rootCubes: ['loose'], hiddenNodes: ['hidden']}
+      geometry: {
+        formatId: 'eme_entity', rootCubes: ['loose'], hiddenNodes: ['hidden'],
+        mixedTextureCubes: ['mixed']
+      }
     });
     expect(codes(errors)).toEqual(['MISSING_TEXTURE',
-      'INVALID_TEXTURE_LOCATION', 'HIGH_ANIMATION_COUNT', 'MISSING_BODY_PART',
-      'CUBE_OUTSIDE_GROUP']);
+      'INVALID_TEXTURE_LOCATION', 'HIGH_CUBE_COUNT', 'HIGH_ANIMATION_COUNT',
+      'MISSING_BODY_PART', 'CUBE_OUTSIDE_GROUP']);
+    expect(codes(warnings)).toEqual(['MIXED_TEXTURES_PER_CUBE']);
   });
 });
 
@@ -510,6 +525,16 @@ describe('validateGeometry', () => {
       formatId: 'modded_entity',
       mixedTextureCubes: ['part']
     }).warnings).toEqual([]);
+  });
+
+  test('names the texture that modded_entity models show', () => {
+    const warningsFor = (formatId, textureNames) => validate(
+        {formatId, textureNames}).warnings;
+    const [warning] = warningsFor('modded_entity', ['a.png', 'b.png']);
+    expect(warning.code).toBe('ONLY_FIRST_TEXTURE');
+    expect(warning.message).toContain('a.png');
+    expect(warningsFor('modded_entity', ['a.png'])).toEqual([]);
+    expect(warningsFor('eme_entity', ['a.png', 'b.png'])).toEqual([]);
   });
 
   test('warns about group names that only differ in case or spaces', () => {

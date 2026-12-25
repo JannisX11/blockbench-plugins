@@ -139,6 +139,8 @@ describe('getModelStats geometry', () => {
       rootCubes: ['loose'],
       rotatedFaceCubes: ['turned'],
       mixedTextureCubes: ['turned'],
+      untexturedCubes: ['squared'],
+      textureNames: ['skin.png', 'glass.png'],
       customUvSizeTextures: ['skin.png'],
       hiddenNodes: ['body'],
       exportedGroupNames: ['body']
@@ -162,7 +164,7 @@ describe('getModelStats geometry', () => {
     const head = group('head', {parent: 'root'});
     global.Group = {all: [hidden, head]};
 
-    expect(BlockbenchAdapter.getModelLoadStats().boneNames).toEqual(['head']);
+    expect(BlockbenchAdapter.getModelStats().boneNames).toEqual(['head']);
   });
 
   test('ignores per texture UV sizes in formats without them', () => {
@@ -202,6 +204,71 @@ describe('getModelStats geometry', () => {
     } finally {
       delete global.Codecs;
     }
+  });
+});
+
+describe('keepOneTexturePerCube', () => {
+  afterEach(() => {
+    delete global.Cube;
+    delete global.Undo;
+    delete global.Canvas;
+  });
+
+  test('keeps the texture the mod shows and leaves empty sides alone', () => {
+    const cube = (faces) => ({type: 'cube', faces});
+    const mixed = cube({
+      up: {texture: 'gold'}, south: {texture: 'cloth'}, east: {texture: null}
+    });
+    const plain = cube({north: {texture: 'gold'}});
+    const edits = [];
+    global.Cube = {all: [mixed, plain]};
+    global.Canvas = {updateAll: jest.fn()};
+    global.Undo = {
+      initEdit: ({elements}) => edits.push(elements),
+      finishEdit: (label) => edits.push(label)
+    };
+
+    BlockbenchAdapter.keepOneTexturePerCube('Keep one texture');
+
+    expect(mixed.faces).toEqual({
+      up: {texture: 'cloth'}, south: {texture: 'cloth'}, east: {texture: null}
+    });
+    expect(edits).toEqual([[mixed], 'Keep one texture']);
+  });
+});
+
+describe('registerValidatorCheck', () => {
+  afterEach(() => {
+    delete global.ValidatorCheck;
+    delete global.Dialog;
+  });
+
+  test('reports errors and warnings with a button for each fix', () => {
+    const hide = jest.fn();
+    const apply = jest.fn();
+    global.Dialog = {open: {hide}};
+    global.ValidatorCheck = class {
+      constructor(id, options) {
+        Object.assign(this, options, {fail: jest.fn(), warn: jest.fn()});
+      }
+    };
+    const check = BlockbenchAdapter.registerValidatorCheck('id', 'name', [],
+        () => ({
+          errors: [{message: 'broken'}],
+          warnings: [{
+            message: 'mixed', fixes: [{label: 'Fix', icon: 'texture', apply}]
+          }]
+        }));
+
+    check.run();
+    const [{message, buttons}] = check.warn.mock.calls[0];
+    buttons[0].click();
+
+    expect(check.fail).toHaveBeenCalledWith({message: 'broken', buttons: []});
+    expect(message).toBe('mixed');
+    expect(buttons[0].name).toBe('Fix');
+    expect(hide).toHaveBeenCalled();
+    expect(apply).toHaveBeenCalled();
   });
 });
 

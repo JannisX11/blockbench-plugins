@@ -9,7 +9,8 @@ a mod for it. The plugin exports a Data Pack and a Resource Pack for the **Easy 
 on **Minecraft: Java Edition**.
 
 The plugin only creates the pack files. To use them, the **Easy Model Entities mod must be
-installed**, version 2.7.0 or newer. In multiplayer, the server needs the mod too.
+installed**, version 2.7.0 or newer. Models with add-ons need version 2.8.0 or newer. In
+multiplayer, the server needs the mod too.
 
 - [CurseForge](https://www.curseforge.com/minecraft/mc-mods/easy-model-entities)
 - [Modrinth](https://modrinth.com/mod/easy-model-entities)
@@ -73,9 +74,18 @@ already installed. If you changed the model **and** the entity data, export both
 
 Your export settings are saved in the `.bbmodel` file and come back on the next export.
 
+## Warnings
+
+The plugin checks your model while you work. When the mod cannot show something, a warning or error
+appears in the status bar at the bottom. Click it for details. Some problems have a button that
+fixes them. Errors block the export, because the mod would not show the model.
+
+The mod supports one texture per cube. If a cube needs two textures, split it into two cubes, or
+click **Keep one texture per cube**.
+
 ## Examples
 
-**File > New > Easy Model Entity** has an **Examples** button. It shows the mod's example models
+**File > New > Easy Model Entity** has an **Examples** button. It shows the example models
 sorted by body type, each with a preview, its preset and its animations. The selected one opens as a
 new project. Use it as a template: the group names, clips and textures already fit a preset.
 
@@ -83,6 +93,38 @@ The examples are licensed under [CC BY 4.0](https://creativecommons.org/licenses
 change them freely, also in your own mods. If you use one unchanged or only slightly changed, give
 credit, for example "Scarecrow model by Markus Bordihn (Easy Model Entities)". Models you have
 clearly made your own need no credit.
+
+## Linked models
+
+Clothes, backpacks or other gear can be separate models that the mod adds to a base model (`add_ons`
+in the render profile). The plugin shows the other parts as a transparent preview, so you can see if
+everything fits. The preview moves with the animations. You cannot edit it, and it is not saved in
+your model.
+
+To link two models:
+
+1. Save both models, best in the same folder.
+2. Open the base model and click **View > Linked Models...**.
+3. Choose the other file under **Add-on 1** and confirm.
+4. Save the base model again to keep the link.
+
+It also works the other way round: open the add-on and choose its **Base Model**. Models inside a mod
+project or resource pack (`assets/<namespace>/easy_model_entities/models/`) are linked automatically
+when a render profile lists them.
+
+The **Linked Models** panel on the right lists the linked models. Click a name to open the model in
+its own tab. The plugin links it back to this one. When you switch back, you see your changes, even
+unsaved ones. **View > Show Linked Models** turns the preview on and off.
+
+Groups with the same name are joined. They use the pivot point and rotation of the base model. The
+plugin warns you when an add-on does not match its base model.
+
+If an add-on texture has no file of its own, the mod uses the base model's texture with the same
+name. The texture list shows this as **Also in ...** or **Taken from ...**.
+
+The **Patchwork Traveller** example shows a base model with an add-on.
+
+Export the base model to get both. An add-on exported alone does not contain its base model.
 
 ## Inherited animations
 
@@ -109,3 +151,18 @@ Two optional settings under **File > Preferences > Settings > Export**:
   change size, movement, behavior, attributes, rendering, animation and the shoulder pose.
 - **Show experimental presets**: adds the *Custom* preset and presets that are not finished yet.
   Off by default.
+
+Two settings for linked models under **File > Preferences > Settings > Preview**:
+
+- **Opacity of linked models**: how visible the preview is, in percent.
+- **Always show the Linked Models panel**: shows the panel even when nothing is linked yet. Off by
+  default.
+
+## Web app
+
+The plugin also runs in the Blockbench web app, with these limits:
+
+- The web app cannot read other files next to your model. Open linked models in other tabs to see and
+  export them.
+- Inherited animations need the desktop app.
+- Exports into a folder are saved as a ZIP file that you unpack yourself.

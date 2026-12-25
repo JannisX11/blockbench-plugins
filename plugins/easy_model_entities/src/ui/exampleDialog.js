@@ -24,6 +24,12 @@ const {applyTemplate} = require('../model/templates');
 
 const EXAMPLE_MODELS = [
   {id: 'little_explorer', group: 'biped', preset: 'humanoid_wandering'},
+  {
+    id: 'patchwork_traveller',
+    group: 'biped',
+    preset: 'humanoid_wandering',
+    addOns: ['patchwork_traveller_gear']
+  },
   {id: 'skybound_wanderer', group: 'winged_humanoid', preset: 'winged_humanoid_wandering'},
   {id: 'acorn_trotter', group: 'quadruped', preset: 'quadruped_wandering'},
   {id: 'stone_turtle', group: 'amphibious', preset: 'amphibious_wandering'},
@@ -74,8 +80,16 @@ function groupLabel(group) {
 }
 
 function exampleModel(id) {
-  return EXAMPLE_MODELS.some((example) => example.id === id)
+  return EXAMPLE_MODELS.some((example) => example.id === id
+      || example.addOns?.includes(id))
       ? JSON.parse(require(`../resources/examples/${id}.bbmodel`)) : null;
+}
+
+function openModel(id) {
+  Codecs.project.load(exampleModel(id), {path: '', no_file: true});
+  if (!Project.name) {
+    Project.name = id;
+  }
 }
 
 function examplePreview(id) {
@@ -120,10 +134,8 @@ function loadExample(id) {
     return;
   }
 
-  Codecs.project.load(exampleModel(id), {path: '', no_file: true});
-  if (!Project.name) {
-    Project.name = id;
-  }
+  (example.addOns || []).forEach(openModel);
+  openModel(id);
   const modelType = example.group === MODEL_TYPE_BLOCK_ENTITY
       ? MODEL_TYPE_BLOCK_ENTITY : MODEL_TYPE_ENTITY;
   BlockbenchAdapter.saveSettings({...applyTemplate(example.preset, modelType), profileId: id});
