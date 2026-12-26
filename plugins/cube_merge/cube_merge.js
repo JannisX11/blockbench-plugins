@@ -161,8 +161,15 @@
 	function getMergeableCubeSelection() {
 		if (!Modes.edit || flattening) return null;
 		const cubes = [];
+		const locators = [];
+		const addLocator = locator => {
+			if (typeof Locator !== 'undefined' && locator instanceof Locator && !locators.includes(locator)) {
+				locators.push(locator);
+			}
+		};
 		(Outliner.selected || []).forEach(element => {
 			if (element instanceof Cube && !cubes.includes(element)) cubes.push(element);
+			if (typeof Locator !== 'undefined' && element instanceof Locator) addLocator(element);
 		});
 		const selectedGroups = (Group.multi_selected || []).filter(group => group instanceof Group);
 		let invalid = false;
@@ -171,13 +178,14 @@
 				group.forEachChild(child => {
 					if (hasMergedData(child)) invalid = true;
 					if (child instanceof Cube && !cubes.includes(child)) cubes.push(child);
+					if (typeof Locator !== 'undefined' && child instanceof Locator) addLocator(child);
 				});
 			}
 		});
 		if (invalid) return null;
 		if (cubes.length < 2) return null;
 		if (cubes.some(cube => hasMergedData(cube))) return null;
-		return cubes;
+		return { cubes, locators };
 	}
 
 	function getOutlinerOrderMap() {
@@ -253,6 +261,44 @@
 		};
 	}
 
+	function snapshotLocator(locator) {
+		const parent = locator.parent;
+		const isRoot = !parent || parent === 'root';
+		const parentArray = isRoot ? Outliner.root : parent.children;
+		let parentWorld = null;
+		let parentOrigin = null;
+		if (!isRoot && Format.bone_rig && parent instanceof Group && parent.mesh) {
+			if (typeof parent.mesh.updateWorldMatrix === 'function') {
+				parent.mesh.updateWorldMatrix(true, false);
+			}
+			let parentWorldMatrix = parent.mesh.matrixWorld.clone();
+			if (Project.model_3d && Project.model_3d.matrixWorld) {
+				parentWorldMatrix.premultiply(Project.model_3d.matrixWorld.clone().invert());
+			}
+			parentWorld = Array.from(parentWorldMatrix.elements);
+			parentOrigin = [parent.origin[0], parent.origin[1], parent.origin[2]];
+		}
+		return {
+			uuid: locator.uuid,
+			name: locator.name,
+			parentUuid: isRoot ? null : parent.uuid,
+			parentWorld,
+			parentOrigin,
+			index: parentArray.indexOf(locator),
+			elementIndex: Project.elements.indexOf(locator),
+			position: [locator.position[0], locator.position[1], locator.position[2]],
+			rotation: [
+				locator.rotation[0] || 0,
+				locator.rotation[1] || 0,
+				locator.rotation[2] || 0
+			],
+			ignore_inherited_scale: !!locator.ignore_inherited_scale,
+			visibility: locator.visibility !== false,
+			export: locator.export !== false,
+			locked: !!locator.locked
+		};
+	}
+
 	function resolveSnapshotParent(snapshot, fallbackParent) {
 		if (snapshot && snapshot.parentUuid) {
 			const parent = OutlinerNode.uuids[snapshot.parentUuid];
@@ -297,6 +343,34 @@
 		cube.init();
 		cube.temp_data.cube_merge_element_index = data.elementIndex;
 		return cube;
+	}
+
+	function createLocatorFromSnapshot(snapshot, targetParent, targetIndex) {
+		if (typeof Locator === 'undefined') return null;
+		const data = cloneData(snapshot);
+		let uuid = data.uuid;
+		if (uuid && typeof OutlinerNode !== 'undefined' && OutlinerNode.uuids && OutlinerNode.uuids[uuid]) uuid = undefined;
+		const locator = new Locator({
+			name: data.name,
+			position: data.position,
+			rotation: data.rotation,
+			ignore_inherited_scale: data.ignore_inherited_scale,
+			visibility: data.visibility,
+			export: data.export,
+			locked: data.locked
+		}, uuid);
+		if (targetParent !== undefined && targetParent !== null) {
+			const arr = targetParent === 'root' ? Outliner.root : targetParent.children;
+			const index = typeof targetIndex === 'number' && targetIndex >= 0
+				? Math.min(targetIndex, arr.length)
+				: -1;
+			locator.addTo(targetParent, index);
+		} else {
+			locator.addTo('root');
+		}
+		locator.init();
+		if (locator.temp_data) locator.temp_data.cube_merge_element_index = data.elementIndex;
+		return locator;
 	}
 
 	function reorderRestoredElements(created) {
@@ -378,11 +452,18 @@
 	}
 
 	function mergeCubesIntoCube() {
-		const cubes = getMergeableCubeSelection();
-		if (!cubes) return;
+		const selection = getMergeableCubeSelection();
+		if (!selection) return;
+		const cubes = selection.cubes;
+		const locators = selection.locators || [];
 
 		const orderMap = getOutlinerOrderMap();
 		cubes.sort((a, b) => {
+			const ai = orderMap.has(a) ? orderMap.get(a) : Infinity;
+			const bi = orderMap.has(b) ? orderMap.get(b) : Infinity;
+			return ai - bi;
+		});
+		locators.sort((a, b) => {
 			const ai = orderMap.has(a) ? orderMap.get(a) : Infinity;
 			const bi = orderMap.has(b) ? orderMap.get(b) : Infinity;
 			return ai - bi;
@@ -403,6 +484,7 @@
 		}
 
 		const snapshots = cubes.map(snapshotCube);
+		const locatorSnapshots = locators.map(snapshotLocator);
 		let targetOrigin = [0, 0, 0];
 		let targetWorld;
 		if (Format.bone_rig && targetParent instanceof Group) {
@@ -423,7 +505,7 @@
 		}
 		const invTarget = new THREE_NS.Matrix4().copy(targetWorld).invert();
 
-		Undo.initEdit({ elements: cubes.slice(), outliner: true, selection: true });
+		Undo.initEdit({ elements: cubes.concat(locators), outliner: true, selection: true });
 
 		const mesh = new Mesh({
 			name: 'merged_cubes',
@@ -542,10 +624,12 @@
 				world: Array.from(baselineWorldMatrix.elements),
 				mapReady: true
 			},
-			cubes: snapshots
+			cubes: snapshots,
+			locators: locatorSnapshots
 		};
 
 		cubes.forEach(cube => cube.remove());
+		locators.forEach(locator => locator.remove());
 
 		unselectAllElements();
 		(Group.multi_selected || []).slice().forEach(group => {
@@ -589,15 +673,118 @@
 			result.to[i] = roundFloat(map(snapshot.to[i]));
 			result.origin[i] = roundFloat(map(snapshot.origin[i]));
 		}
+		applyBoxUVOffsetOnScale(result, snapshot.from, snapshot.to, result.from, result.to);
 		return result;
+	}
+
+	function applyBoxUVOffsetOnScale(copy, oldFrom, oldTo, newFrom, newTo) {
+		if (!copy.box_uv || !Array.isArray(copy.uv_offset)) return;
+		let diffX = Math.abs(oldTo[0] - oldFrom[0]) - Math.abs(newTo[0] - newFrom[0]);
+		let diffZ = Math.abs(oldTo[2] - oldFrom[2]) - Math.abs(newTo[2] - newFrom[2]);
+		if (Math.abs(diffX) < 1e-6) diffX = 0;
+		if (Math.abs(diffZ) < 1e-6) diffZ = 0;
+		if (!Format.box_uv_float_size) {
+			diffX = Math.ceil(diffX);
+			diffZ = Math.ceil(diffZ);
+		}
+		if (diffX || diffZ) {
+			copy.uv_offset = [
+				roundFloat(copy.uv_offset[0] + diffX + diffZ),
+				roundFloat(copy.uv_offset[1] + diffZ)
+			];
+		}
+	}
+
+	function collectTransformedGroups(copies, mergedMesh) {
+		const transformed = new Set();
+		const targetParent = mergedMesh.parent;
+		if (typeof OutlinerNode === 'undefined') return transformed;
+		copies.forEach(copy => {
+			let parentNode = null;
+			if (copy.parentUuid) parentNode = OutlinerNode.uuids[copy.parentUuid];
+			let guard = 0;
+			while (parentNode instanceof Group && parentNode !== targetParent && guard++ < 100) {
+				transformed.add(parentNode);
+				parentNode = parentNode.parent;
+			}
+		});
+		return transformed;
+	}
+
+	function collectScaledGroupChanges(transformed, worldDelta, THREE_NS) {
+		const groupChanges = [];
+		if (!transformed.size) return groupChanges;
+		const eulerOrder = Format.euler_order || 'ZYX';
+		const radToDeg = 180 / Math.PI;
+		const rotationMatrix = new THREE_NS.Matrix4().extractRotation(worldDelta);
+		const worldQuat = new THREE_NS.Quaternion().setFromRotationMatrix(rotationMatrix);
+		const inverseQuat = worldQuat.clone().invert();
+		const hasRotation = Math.abs(Math.abs(worldQuat.w) - 1) > 1e-6;
+		transformed.forEach(group => {
+			const point = new THREE_NS.Vector3(
+				group.origin[0],
+				group.origin[1],
+				group.origin[2]
+			).applyMatrix4(worldDelta);
+			let rotation = null;
+			if (hasRotation && Array.isArray(group.rotation)) {
+				const oldEuler = new THREE_NS.Euler(
+					(group.rotation[0] || 0) * (Math.PI / 180),
+					(group.rotation[1] || 0) * (Math.PI / 180),
+					(group.rotation[2] || 0) * (Math.PI / 180),
+					eulerOrder
+				);
+				const oldMatrix = new THREE_NS.Matrix4().makeRotationFromEuler(oldEuler);
+				const newMatrix = new THREE_NS.Matrix4().makeRotationFromQuaternion(worldQuat)
+					.multiply(oldMatrix)
+					.multiply(new THREE_NS.Matrix4().makeRotationFromQuaternion(inverseQuat));
+				const newEuler = new THREE_NS.Euler().setFromRotationMatrix(newMatrix, eulerOrder);
+				rotation = [
+					roundFloat(newEuler.x * radToDeg),
+					roundFloat(newEuler.y * radToDeg),
+					roundFloat(newEuler.z * radToDeg)
+				];
+			}
+			groupChanges.push({
+				group,
+				origin: [roundFloat(point.x), roundFloat(point.y), roundFloat(point.z)],
+				rotation
+			});
+		});
+		return groupChanges;
+	}
+
+	function getSimilarityScale(matrix, THREE_NS) {
+		const linear = new THREE_NS.Matrix3().setFromMatrix4(matrix);
+		const e = linear.elements;
+		const len0 = Math.sqrt(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]);
+		const len1 = Math.sqrt(e[3] * e[3] + e[4] * e[4] + e[5] * e[5]);
+		const len2 = Math.sqrt(e[6] * e[6] + e[7] * e[7] + e[8] * e[8]);
+		const dot01 = e[0] * e[3] + e[1] * e[4] + e[2] * e[5];
+		const dot02 = e[0] * e[6] + e[1] * e[7] + e[2] * e[8];
+		const dot12 = e[3] * e[6] + e[4] * e[7] + e[5] * e[8];
+		if (
+			len0 > 1e-9
+			&& Math.abs(len0 - len1) < 1e-5
+			&& Math.abs(len0 - len2) < 1e-5
+			&& Math.abs(dot01) < 1e-5
+			&& Math.abs(dot02) < 1e-5
+			&& Math.abs(dot12) < 1e-5
+			&& linear.determinant() > 0
+		) {
+			return len0;
+		}
+		return 0;
 	}
 
 	function mapSnapshotsForCurrentMesh(snapshots, data, mergedMesh) {
 		const copies = snapshots.map(cloneData);
+		const locatorCopies = Array.isArray(data.locators) ? data.locators.map(cloneData) : [];
+		const groupChanges = [];
 		const baseline = data.baseline;
-		if (!baseline) return copies;
+		if (!baseline) return { snapshots: copies, locators: locatorCopies, groupChanges };
 		const THREE_NS = typeof THREE !== 'undefined' ? THREE : window.THREE;
-		if (!THREE_NS) return copies;
+		if (!THREE_NS) return { snapshots: copies, locators: locatorCopies, groupChanges };
 
 		const currentBox = computeMeshBBox(mergedMesh);
 		const boxUnchanged = [0, 1, 2].every(i => (
@@ -621,7 +808,9 @@
 		}
 		const localPositionUnchanged = [0, 1, 2].every(i => Math.abs(localPosition[i]) < 1e-6);
 		const rotationUnchanged = isZeroRotation(mergedMesh.rotation);
-		if (boxUnchanged && localPositionUnchanged && rotationUnchanged) return copies;
+		if (boxUnchanged && localPositionUnchanged && rotationUnchanged) {
+			return { snapshots: copies, locators: locatorCopies, groupChanges };
+		}
 
 		const scale = [1, 1, 1];
 		const boxOffset = [0, 0, 0];
@@ -662,10 +851,65 @@
 			.multiply(localMatrix)
 			.multiply(baselineWorld.clone().invert());
 
+		const transformedGroups = collectTransformedGroups(copies.concat(locatorCopies), mergedMesh);
 		const cubeRotationOrder = Format.euler_order || 'ZYX';
 		const radToDeg = 180 / Math.PI;
+		const mapped = new THREE_NS.Vector3();
 
-		copies.forEach(copy => {
+		function applyCubeRotation(copy, rotation4) {
+			if (!Array.isArray(copy.rotation)) return;
+			const cubeEuler = new THREE_NS.Euler(
+				(copy.rotation[0] || 0) * (Math.PI / 180),
+				(copy.rotation[1] || 0) * (Math.PI / 180),
+				(copy.rotation[2] || 0) * (Math.PI / 180),
+				cubeRotationOrder
+			);
+			const cubeMatrix = new THREE_NS.Matrix4().makeRotationFromEuler(cubeEuler);
+			const newRotation = new THREE_NS.Matrix4().multiplyMatrices(rotation4, cubeMatrix);
+			const newEuler = new THREE_NS.Euler().setFromRotationMatrix(newRotation, cubeRotationOrder);
+			copy.rotation = [
+				roundFloat(newEuler.x * radToDeg),
+				roundFloat(newEuler.y * radToDeg),
+				roundFloat(newEuler.z * radToDeg)
+			];
+		}
+
+		function mapBox(copy, pointMatrix, factor, rotation4) {
+			const oldFrom = [copy.from[0], copy.from[1], copy.from[2]];
+			const oldTo = [copy.to[0], copy.to[1], copy.to[2]];
+			const oldOrigin = [copy.origin[0], copy.origin[1], copy.origin[2]];
+			mapped.set(oldOrigin[0], oldOrigin[1], oldOrigin[2]).applyMatrix4(pointMatrix);
+			copy.origin = [roundFloat(mapped.x), roundFloat(mapped.y), roundFloat(mapped.z)];
+			if (factor) {
+				copy.from = [
+					roundFloat(copy.origin[0] + (oldFrom[0] - oldOrigin[0]) * factor),
+					roundFloat(copy.origin[1] + (oldFrom[1] - oldOrigin[1]) * factor),
+					roundFloat(copy.origin[2] + (oldFrom[2] - oldOrigin[2]) * factor)
+				];
+				copy.to = [
+					roundFloat(copy.origin[0] + (oldTo[0] - oldOrigin[0]) * factor),
+					roundFloat(copy.origin[1] + (oldTo[1] - oldOrigin[1]) * factor),
+					roundFloat(copy.origin[2] + (oldTo[2] - oldOrigin[2]) * factor)
+				];
+				applyCubeRotation(copy, rotation4);
+			} else {
+				mapped.set(oldFrom[0], oldFrom[1], oldFrom[2]).applyMatrix4(pointMatrix);
+				copy.from = [roundFloat(mapped.x), roundFloat(mapped.y), roundFloat(mapped.z)];
+				mapped.set(oldTo[0], oldTo[1], oldTo[2]).applyMatrix4(pointMatrix);
+				copy.to = [roundFloat(mapped.x), roundFloat(mapped.y), roundFloat(mapped.z)];
+			}
+			applyBoxUVOffsetOnScale(copy, oldFrom, oldTo, copy.from, copy.to);
+		}
+
+		function resolveCopyDelta(copy, parentNode) {
+			if (parentNode instanceof Group && transformedGroups.has(parentNode)) {
+				const factor = getSimilarityScale(worldDelta, THREE_NS);
+				return {
+					pointMatrix: worldDelta,
+					factor,
+					rotation4: factor ? new THREE_NS.Matrix4().extractRotation(worldDelta) : null
+				};
+			}
 			const parentWorld = new THREE_NS.Matrix4();
 			if (Array.isArray(copy.parentWorld) && copy.parentWorld.length === 16) {
 				parentWorld.fromArray(copy.parentWorld);
@@ -673,130 +917,127 @@
 			let parentOrigin = [0, 0, 0];
 			if (Array.isArray(copy.parentOrigin) && copy.parentOrigin.length === 3) {
 				parentOrigin = copy.parentOrigin;
-			} else if (copy.parentUuid && typeof OutlinerNode !== 'undefined') {
-				const parentNode = OutlinerNode.uuids[copy.parentUuid];
-				if (parentNode instanceof Group) {
-					parentOrigin = [parentNode.origin[0], parentNode.origin[1], parentNode.origin[2]];
-				}
+			} else if (parentNode instanceof Group) {
+				parentOrigin = [parentNode.origin[0], parentNode.origin[1], parentNode.origin[2]];
 			}
 			const localDelta = parentWorld.clone().invert()
 				.multiply(worldDelta)
 				.multiply(parentWorld);
-
 			const pointMatrix = new THREE_NS.Matrix4().makeTranslation(parentOrigin[0], parentOrigin[1], parentOrigin[2]);
 			pointMatrix.multiply(localDelta);
 			pointMatrix.multiply(new THREE_NS.Matrix4().makeTranslation(-parentOrigin[0], -parentOrigin[1], -parentOrigin[2]));
+			const factor = getSimilarityScale(localDelta, THREE_NS);
+			return {
+				pointMatrix,
+				factor,
+				rotation4: factor ? new THREE_NS.Matrix4().extractRotation(localDelta) : null
+			};
+		}
 
-			const point = new THREE_NS.Vector3();
-			point.set(copy.origin[0], copy.origin[1], copy.origin[2]).applyMatrix4(pointMatrix);
-			const newOrigin = [roundFloat(point.x), roundFloat(point.y), roundFloat(point.z)];
+		copies.forEach(copy => {
+			let parentNode = null;
+			if (copy.parentUuid && typeof OutlinerNode !== 'undefined') {
+				parentNode = OutlinerNode.uuids[copy.parentUuid];
+			}
+			const delta = resolveCopyDelta(copy, parentNode);
+			mapBox(copy, delta.pointMatrix, delta.factor, delta.rotation4);
+		});
 
-			const linear = new THREE_NS.Matrix3().setFromMatrix4(localDelta);
-			const e = linear.elements;
-			const len0 = Math.sqrt(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]);
-			const len1 = Math.sqrt(e[3] * e[3] + e[4] * e[4] + e[5] * e[5]);
-			const len2 = Math.sqrt(e[6] * e[6] + e[7] * e[7] + e[8] * e[8]);
-			const dot01 = e[0] * e[3] + e[1] * e[4] + e[2] * e[5];
-			const dot02 = e[0] * e[6] + e[1] * e[7] + e[2] * e[8];
-			const dot12 = e[3] * e[6] + e[4] * e[7] + e[5] * e[8];
-			const det = linear.determinant();
-			const uniformOrtho = len0 > 1e-9
-				&& Math.abs(len0 - len1) < 1e-5
-				&& Math.abs(len0 - len2) < 1e-5
-				&& Math.abs(dot01) < 1e-5
-				&& Math.abs(dot02) < 1e-5
-				&& Math.abs(dot12) < 1e-5
-				&& det > 0;
-
-			const oldOrigin = [copy.origin[0], copy.origin[1], copy.origin[2]];
-			const oldFrom = [copy.from[0], copy.from[1], copy.from[2]];
-			const oldTo = [copy.to[0], copy.to[1], copy.to[2]];
-			copy.origin = newOrigin;
-			if (uniformOrtho) {
-				const uniformScale = len0;
-				copy.from = [
-					roundFloat(newOrigin[0] + (oldFrom[0] - oldOrigin[0]) * uniformScale),
-					roundFloat(newOrigin[1] + (oldFrom[1] - oldOrigin[1]) * uniformScale),
-					roundFloat(newOrigin[2] + (oldFrom[2] - oldOrigin[2]) * uniformScale)
-				];
-				copy.to = [
-					roundFloat(newOrigin[0] + (oldTo[0] - oldOrigin[0]) * uniformScale),
-					roundFloat(newOrigin[1] + (oldTo[1] - oldOrigin[1]) * uniformScale),
-					roundFloat(newOrigin[2] + (oldTo[2] - oldOrigin[2]) * uniformScale)
-				];
-				if (Array.isArray(copy.rotation)) {
-					const invScale = 1 / uniformScale;
-					const rotMat = new THREE_NS.Matrix4();
-					rotMat.set(
-						e[0] * invScale, e[3] * invScale, e[6] * invScale, 0,
-						e[1] * invScale, e[4] * invScale, e[7] * invScale, 0,
-						e[2] * invScale, e[5] * invScale, e[8] * invScale, 0,
-						0, 0, 0, 1
-					);
-					const cubeEuler = new THREE_NS.Euler(
-						(copy.rotation[0] || 0) * (Math.PI / 180),
-						(copy.rotation[1] || 0) * (Math.PI / 180),
-						(copy.rotation[2] || 0) * (Math.PI / 180),
-						cubeRotationOrder
-					);
-					const cubeMatrix = new THREE_NS.Matrix4().makeRotationFromEuler(cubeEuler);
-					const newRotation = new THREE_NS.Matrix4().multiplyMatrices(rotMat, cubeMatrix);
-					const newEuler = new THREE_NS.Euler().setFromRotationMatrix(newRotation, cubeRotationOrder);
-					copy.rotation = [
-						roundFloat(newEuler.x * radToDeg),
-						roundFloat(newEuler.y * radToDeg),
-						roundFloat(newEuler.z * radToDeg)
-					];
-				}
-			} else {
-				['from', 'to'].forEach(key => {
-					const value = copy[key];
-					point.set(value[0], value[1], value[2]).applyMatrix4(pointMatrix);
-					value[0] = roundFloat(point.x);
-					value[1] = roundFloat(point.y);
-					value[2] = roundFloat(point.z);
-				});
+		locatorCopies.forEach(locator => {
+			let parentNode = null;
+			if (locator.parentUuid && typeof OutlinerNode !== 'undefined') {
+				parentNode = OutlinerNode.uuids[locator.parentUuid];
+			}
+			const delta = resolveCopyDelta(locator, parentNode);
+			mapped.set(locator.position[0], locator.position[1], locator.position[2]).applyMatrix4(delta.pointMatrix);
+			locator.position = [roundFloat(mapped.x), roundFloat(mapped.y), roundFloat(mapped.z)];
+			if (delta.factor && delta.rotation4) {
+				applyCubeRotation(locator, delta.rotation4);
 			}
 		});
-		return copies;
+
+		collectScaledGroupChanges(transformedGroups, worldDelta, THREE_NS)
+			.forEach(change => groupChanges.push(change));
+		return { snapshots: copies, locators: locatorCopies, groupChanges };
 	}
 
-	function getRestoredSnapshotsForObject(mergedObject) {
+	function getRestoredStateForObject(mergedObject) {
 		const data = mergedObject[CUBE_DATA];
-		if (!data || !Array.isArray(data.cubes)) return [];
+		if (!data || !Array.isArray(data.cubes)) return { snapshots: [], locators: [], groupChanges: [] };
 		if (mergedObject instanceof Cube) {
-			return data.cubes.map(snapshot => mapSnapshotForCurrentCube(snapshot, data, mergedObject));
+			return {
+				snapshots: data.cubes.map(snapshot => mapSnapshotForCurrentCube(snapshot, data, mergedObject)),
+				locators: Array.isArray(data.locators) ? data.locators.map(cloneData) : [],
+				groupChanges: []
+			};
 		}
 		if (typeof Mesh !== 'undefined' && mergedObject instanceof Mesh) {
 			return mapSnapshotsForCurrentMesh(data.cubes, data, mergedObject);
 		}
-		return data.cubes.map(cloneData);
+		return {
+			snapshots: data.cubes.map(cloneData),
+			locators: Array.isArray(data.locators) ? data.locators.map(cloneData) : [],
+			groupChanges: []
+		};
 	}
 
 	function splitMergedCubes() {
 		const mergedCubes = getMergedCubesToSplit();
 		if (!mergedCubes.length) return;
 
+		const states = [];
+		const groupChanges = new Map();
+		mergedCubes.forEach(mergedObject => {
+			if (!hasMergedData(mergedObject) || !mergedObject.parent) return;
+			const state = getRestoredStateForObject(mergedObject);
+			if (!state.snapshots.length) return;
+			states.push({ mergedObject, state });
+			state.groupChanges.forEach(change => {
+				if (change && change.group && !groupChanges.has(change.group)) {
+					groupChanges.set(change.group, change);
+				}
+			});
+		});
+		const changedGroups = Array.from(groupChanges.keys());
+
 		Undo.initEdit({
 			elements: mergedCubes.slice(),
+			groups: changedGroups,
 			outliner: true,
 			selection: true
 		});
 
+		changedGroups.forEach(group => {
+			const change = groupChanges.get(group);
+			group.origin.V3_set(change.origin[0], change.origin[1], change.origin[2]);
+			if (change.rotation && Array.isArray(group.rotation)) {
+				group.rotation.V3_set(change.rotation[0], change.rotation[1], change.rotation[2]);
+			}
+		});
+		if (changedGroups.length && Format.bone_rig && typeof Canvas !== 'undefined' && typeof Canvas.updateAllBones === 'function') {
+			Canvas.updateAllBones();
+		}
+
 		const restored = [];
-		mergedCubes.forEach(mergedObject => {
-			if (!hasMergedData(mergedObject) || !mergedObject.parent) return;
-			const snapshots = getRestoredSnapshotsForObject(mergedObject);
-			if (!snapshots.length) return;
+		const restoredLocators = [];
+		states.forEach(({ mergedObject, state }) => {
+			const snapshots = state.snapshots;
 			const fallbackParent = mergedObject.parent;
 			const created = [];
 			snapshots.forEach(snapshot => {
 				const targetParent = resolveSnapshotParent(snapshot, fallbackParent);
 				created.push(createCubeFromSnapshot(snapshot, targetParent, snapshot.index));
 			});
-			reorderRestoredElements(created);
+			const createdLocators = [];
+			(state.locators || []).forEach(snapshot => {
+				const targetParent = resolveSnapshotParent(snapshot, fallbackParent);
+				const locator = createLocatorFromSnapshot(snapshot, targetParent, snapshot.index);
+				if (locator) createdLocators.push(locator);
+			});
+			reorderRestoredElements(created.concat(createdLocators));
 			mergedObject.remove();
 			created.forEach(cube => restored.push(cube));
+			createdLocators.forEach(locator => restoredLocators.push(locator));
 		});
 
 		if (restored.length) {
@@ -806,15 +1047,19 @@
 			});
 		}
 
+		const restoredElements = restored.concat(restoredLocators);
 		Undo.finishEdit(tr('cube_merge.undo.split'), {
-			elements: restored,
+			elements: restoredElements,
+			groups: changedGroups,
 			outliner: true,
 			selection: true
 		});
 
 		if (typeof Canvas !== 'undefined' && typeof Canvas.updateView === 'function') {
 			Canvas.updateView({
-				elements: restored,
+				elements: restoredElements,
+				groups: changedGroups,
+				group_aspects: { transform: true },
 				element_aspects: { geometry: true, uv: true, transform: true },
 				selection: true
 			});
@@ -826,20 +1071,49 @@
 		if (flattening) return null;
 		flattening = true;
 		const cubeRecords = [];
+		const groupRecords = [];
 
 		const mergedObjects = []
 			.concat(Cube.all || [])
 			.concat(typeof Mesh !== 'undefined' && Mesh.all ? Mesh.all : []);
 
+		const entries = [];
 		mergedObjects.filter(object => hasMergedData(object) && object.parent).forEach(mergedCube => {
+			const state = getRestoredStateForObject(mergedCube);
+			if (!state.snapshots.length && !(state.locators && state.locators.length)) return;
+			entries.push({ mergedCube, state });
+		});
+
+		entries.forEach(({ state }) => {
+			state.groupChanges.forEach(change => {
+				const group = change.group;
+				if (!group) return;
+				if (!groupRecords.some(record => record.group === group)) {
+					groupRecords.push({
+						group,
+						origin: [group.origin[0], group.origin[1], group.origin[2]],
+						rotation: Array.isArray(group.rotation)
+							? [group.rotation[0], group.rotation[1], group.rotation[2]]
+							: null
+					});
+					group.origin.V3_set(change.origin[0], change.origin[1], change.origin[2]);
+					if (change.rotation && Array.isArray(group.rotation)) {
+						group.rotation.V3_set(change.rotation[0], change.rotation[1], change.rotation[2]);
+					}
+				}
+			});
+		});
+		if (groupRecords.length && Format.bone_rig && typeof Canvas !== 'undefined' && typeof Canvas.updateAllBones === 'function') {
+			Canvas.updateAllBones();
+		}
+
+		entries.forEach(({ mergedCube, state }) => {
 			const parent = mergedCube.parent;
 			const parentArray = parent === 'root' ? Outliner.root : parent.children;
 			const index = parentArray.indexOf(mergedCube);
 			if (index < 0) return;
 
-			const snapshots = getRestoredSnapshotsForObject(mergedCube);
-			if (!snapshots.length) return;
-
+			const snapshots = state.snapshots;
 			const elementIndex = Project.elements.indexOf(mergedCube);
 			const selectedIndex = Project.selected_elements.indexOf(mergedCube);
 			const wasSelected = mergedCube.selected;
@@ -849,7 +1123,13 @@
 				const targetParent = resolveSnapshotParent(snapshot, parent);
 				created.push(createCubeFromSnapshot(snapshot, targetParent, snapshot.index));
 			});
-			reorderRestoredElements(created);
+			const createdLocators = [];
+			(state.locators || []).forEach(snapshot => {
+				const targetParent = resolveSnapshotParent(snapshot, parent);
+				const locator = createLocatorFromSnapshot(snapshot, targetParent, snapshot.index);
+				if (locator) createdLocators.push(locator);
+			});
+			reorderRestoredElements(created.concat(createdLocators));
 
 			mergedCube.removeFromParent();
 			const cubeElementIndex = Project.elements.indexOf(mergedCube);
@@ -865,11 +1145,21 @@
 				elementIndex,
 				selectedIndex,
 				wasSelected,
-				created
+				created,
+				createdLocators
 			});
 		});
 
 		if (!cubeRecords.length) {
+			groupRecords.forEach(record => {
+				record.group.origin.V3_set(record.origin[0], record.origin[1], record.origin[2]);
+				if (record.rotation && Array.isArray(record.group.rotation)) {
+					record.group.rotation.V3_set(record.rotation[0], record.rotation[1], record.rotation[2]);
+				}
+			});
+			if (groupRecords.length && Format.bone_rig && typeof Canvas !== 'undefined' && typeof Canvas.updateAllBones === 'function') {
+				Canvas.updateAllBones();
+			}
 			flattening = false;
 			return null;
 		}
@@ -881,6 +1171,7 @@
 		return function restoreFlattened() {
 			cubeRecords.slice().reverse().forEach(record => {
 				record.created.forEach(cube => cube.remove());
+				(record.createdLocators || []).forEach(locator => locator.remove());
 				record.cube.addTo(record.parent, record.index);
 				if (record.cube.preview_controller && typeof record.cube.preview_controller.updateTransform === 'function') {
 					record.cube.preview_controller.updateTransform(record.cube);
@@ -895,6 +1186,12 @@
 						? Project.selected_elements.length
 						: Math.min(record.selectedIndex, Project.selected_elements.length);
 					Project.selected_elements.splice(selectedInsert, 0, record.cube);
+				}
+			});
+			groupRecords.forEach(record => {
+				record.group.origin.V3_set(record.origin[0], record.origin[1], record.origin[2]);
+				if (record.rotation && Array.isArray(record.group.rotation)) {
+					record.group.rotation.V3_set(record.rotation[0], record.rotation[1], record.rotation[2]);
 				}
 			});
 
