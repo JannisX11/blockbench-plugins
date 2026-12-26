@@ -18,7 +18,9 @@
  */
 
 const {BlockbenchAdapter} = require('./BlockbenchAdapter');
+const {buildLinkedAddOns} = require('./linked/linkedModels');
 const {
+  dataPaths,
   buildPackBundle,
   buildModProjectFiles,
   pairingVersion
@@ -28,6 +30,7 @@ const {
   EXPORT_TYPE_DATA_PACK,
   isZipExport
 } = require('./model/exportTypes');
+const {isDesktop} = require('./utils/desktopFiles');
 const {LocalizedError, t} = require('./i18n/translations');
 
 const FILE_SYSTEM_ERROR_KEYS = {
@@ -77,10 +80,27 @@ function zipExportName(settings) {
 function exportToZip(settings, options, onWritten) {
   return Promise.resolve()
   .then(() => BlockbenchAdapter.exportPackBundle(
-      buildPackBundle(settings, options), zipExportName(settings)))
+      buildPackBundle(settings, {
+        ...options, addOns: buildLinkedAddOns(settings)
+      }), zipExportName(settings)))
   .then(() => {
     onWritten();
     Blockbench.showQuickMessage(t('eme.message.packsExported'), 1500);
+  })
+  .catch(showExportError);
+}
+
+function exportModProjectToZip(settings, options, onWritten) {
+  return Promise.resolve()
+  .then(() => BlockbenchAdapter.exportZip(buildModProjectFiles(settings, {
+    ...options, addOns: buildLinkedAddOns(settings)
+  }).files, `${settings.namespace}_${settings.profileId}_resources`))
+  .then(() => {
+    onWritten();
+    Blockbench.showMessageBox({
+      title: t('eme.dialog.title'),
+      message: t('eme.message.unpackModProject')
+    });
   })
   .catch(showExportError);
 }
@@ -95,7 +115,12 @@ function exportToModProject(settings, options, onWritten) {
   let files;
   let existing;
   try {
-    files = buildModProjectFiles(settings, options).files;
+    files = buildModProjectFiles(settings, {
+      ...options,
+      addOns: buildLinkedAddOns(settings, rootDir),
+      existingRenderProfile: BlockbenchAdapter.readJsonFile(rootDir,
+          dataPaths(settings).renderProfile)
+    }).files;
     existing = BlockbenchAdapter.listExistingFiles(rootDir, files);
   } catch (error) {
     showExportError(error);
@@ -142,7 +167,8 @@ function performExport(settings, textureResolution) {
     return exportToZip(settings, options, onWritten);
   }
 
-  return exportToModProject(settings, options, onWritten);
+  return isDesktop ? exportToModProject(settings, options, onWritten)
+      : exportModProjectToZip(settings, options, onWritten);
 }
 
 module.exports = {describeExportError, performExport, zipExportName};

@@ -30,6 +30,10 @@ const EN = {
   'eme.example.group.helper': 'Helper and test models',
   'eme.example.description.little_explorer':
       'Small humanoid with head, arms and legs that walks around.',
+  'eme.example.description.patchwork_traveller':
+      'Traveller made of two models that open in two tabs. The body is the base '
+      + 'model. Hat, bag, lamp and boots are an add-on. Needs Easy Model Entities '
+      + '2.8.0 or newer.',
   'eme.example.description.skybound_wanderer':
       'Humanoid with wings on its back. Shows how wings and arms work together.',
   'eme.example.description.acorn_trotter':
@@ -186,10 +190,14 @@ const EN = {
   'eme.dialog.blockingIssues': 'Blocks the export',
   'eme.dialog.warnings': 'Warnings',
   'eme.action.wrapInRootBone': 'Wrap in root bone',
+  'eme.action.keepOneTexture': 'Keep one texture per cube',
   'eme.validator.modelLoad': 'Easy Model Entities: model loads in the mod',
   'eme.message.exportBlocked': 'The export is blocked. Please fix these problems first:',
   'eme.message.exportWarnings': 'Please check these warnings:',
   'eme.message.exportAnyway': 'Export anyway?',
+  'eme.message.mixedTextures':
+      'The mod supports only one texture per cube. Click the warning in the '
+      + 'status bar to fix it',
   'eme.message.overwriteTitle': 'Overwrite existing files?',
   'eme.message.overwriteFiles': '%0 file(s) already exist and will be overwritten:',
   'eme.button.export': 'Export',
@@ -211,8 +219,13 @@ const EN = {
       'The mod uses the UV size of the project for all textures. Check these '
       + 'textures: %0',
   'eme.validation.MIXED_TEXTURES_PER_CUBE':
-      'The mod supports only one texture per cube. These cubes use more than '
-      + 'one: %0',
+      'The mod supports only one texture per cube and shows the first one on '
+      + 'all sides. Split these cubes or click "Keep one texture per cube": %0',
+  'eme.validation.UNTEXTURED_FACES':
+      'Sides without a texture are invisible in game. Check these cubes: %0',
+  'eme.validation.ONLY_FIRST_TEXTURE':
+      'Models in the Modded Entity format have one texture. The mod uses the '
+      + 'first one in the list: %0',
   'eme.validation.HIDDEN_ELEMENT':
       'Hidden parts are still shown in game: %0',
   'eme.validation.DUPLICATE_GROUP_NAME':
@@ -232,7 +245,9 @@ const EN = {
   'eme.validation.range': '%0 must be between %1 and %2',
   'eme.validation.positive': '%0 must be greater than 0',
   'eme.validation.choice': '%0 must be one of %1',
+  'eme.validation.budget.notLoaded': '%0. The mod does not load the model',
   'eme.validation.budget.textureSize': 'Texture larger than %0x%0',
+  'eme.validation.budget.uvSize': 'UV size of the project larger than %0x%0',
   'eme.validation.budget.modelSize': 'Model file larger than %0 MB',
   'eme.validation.budget.cubeCount': 'More than %0 cubes',
   'eme.validation.budget.boneCount': 'More than %0 bones',
@@ -258,6 +273,9 @@ const EN = {
       + 'numbers and skips these keyframes',
   'eme.validation.UNSUPPORTED_ANIMATION_CHANNEL':
       'Animation "%0" uses the "%1" channel. The mod ignores it',
+  'eme.validation.BEZIER_KEYFRAMES':
+      'Animation "%0" uses bezier keyframes. The mod plays them as linear. Use '
+      + 'smooth keyframes for curves',
   'eme.validation.ANIMATIONS_NEVER_PLAYED':
       'The preset %0 has no animations, so these never play: %1. Pick an '
       + 'animated preset',
@@ -274,6 +292,8 @@ const EN = {
   'eme.validation.ABSOLUTE_PATH':
       'The path %0 must be relative to the selected folder',
   'eme.texture.custom': 'Custom Texture',
+  'eme.texture.usedBy': 'Also in %0',
+  'eme.texture.replacedBy': 'Taken from %0',
   'eme.message.openProjectFirst': 'Open a project first',
   'eme.message.packsExported': 'Easy Model Entities packs exported',
   'eme.message.modProjectWritten':
@@ -296,6 +316,80 @@ const EN = {
   'eme.error.notFound':
       'The folder for %0 no longer exists. Choose the folder again',
   'eme.message.selectResourcesDirectory': 'Select src/main/resources directory',
+  'eme.message.unpackModProject':
+      'The web app cannot write into folders. Unpack the ZIP file into '
+      + 'src/main/resources. If there already is a render profile, copy its '
+      + '`add_ons` and `texture_blends` into the new one first.',
+  'eme.linked.title': 'Linked Models',
+  'eme.linked.permission':
+      'Reads the base model and the add-ons that belong to this model to show '
+      + 'them as a preview',
+  'eme.linked.action.link': 'Linked Models...',
+  'eme.linked.action.linkDescription':
+      'Choose the base model or the add-ons to preview with this model.',
+  'eme.linked.action.show': 'Show Linked Models',
+  'eme.linked.action.showDescription':
+      'Shows the base model and the add-ons as a preview that cannot be edited.',
+  'eme.linked.dialogInfo':
+      'Linked models are shown as a transparent preview. If this model is an '
+      + 'add-on, choose its base model. If it is the base model, choose its '
+      + 'add-ons. They are exported with it.',
+  'eme.linked.source': 'Render Profile',
+  'eme.linked.source.files': 'Choose files',
+  'eme.linked.base': 'Base Model',
+  'eme.linked.addOn': 'Add-on %0',
+  'eme.linked.saveFirst': 'Save the model first, then link other models',
+  'eme.linked.openOther': 'Open the other model in a second tab first',
+  'eme.linked.open': 'Open',
+  'eme.linked.empty': 'No models are linked yet.',
+  'eme.linked.hint':
+      'The transparent parts belong to these models. Click a name to open and '
+      + 'edit the model.',
+  'eme.linked.role.base': 'Base Model',
+  'eme.linked.role.addOn': 'Add-on',
+  'eme.linked.role.animations': 'Animations',
+  'eme.linked.role.current': 'This model',
+  'eme.linked.textureShared':
+      '%1 also uses %0, so it changes there too',
+  'eme.linked.textureReplaced':
+      'The mod uses %0 from %1. Edit the texture there',
+  'eme.linked.warning.notOpen':
+      'Open %0 in another tab to show and export it here',
+  'eme.linked.shown': 'Preview: %0',
+  'eme.linked.openModel': 'Open %0',
+  'eme.linked.issue': 'Add-on %0: %1',
+  'eme.linked.error.budget':
+      'The mod cannot show the add-on %0. Together, the models are too large: '
+      + '%1',
+  'eme.linked.warning.unreadable': 'Linked model %0 could not be read',
+  'eme.linked.warning.clipLengths':
+      'These animations of add-on %0 have a different length in the base '
+      + 'model. The mod uses the length from the base model: %1',
+  'eme.linked.warning.pivots':
+      'These groups of add-on %0 have a different pivot point in the base '
+      + 'model, so their parts will be shifted in game: %1',
+  'eme.linked.warning.rotations':
+      'These groups of add-on %0 are rotated differently in the base model. '
+      + 'The mod uses the rotation from the base model: %1',
+  'eme.linked.warning.addedToRoot':
+      'These groups of add-on %0 have no matching parent in the base model and '
+      + 'only follow the root: %1',
+  'eme.setting.linked_model_opacity': 'Opacity of linked models (Easy Model Entities)',
+  'eme.setting.linked_model_opacity.description':
+      'Opacity of the base model and add-on preview in percent.',
+  'eme.setting.linked_models_panel':
+      'Always show the Linked Models panel (Easy Model Entities)',
+  'eme.setting.linked_models_panel.description':
+      'Shows the panel even when the model has no linked models yet.',
+  'eme.validation.LINKED_MODELS_NOT_READ':
+      'The linked models could not be read. The export will not contain the '
+      + 'add-ons',
+  'eme.validation.ADD_ON_TEXTURE_UNREADABLE':
+      'The add-on texture %0 could not be read. Open the add-on and check its '
+      + 'textures',
+  'eme.validation.EXPORTS_ADD_ON_ONLY':
+      'This model is an add-on. The export does not contain the base model %0. '
+      + 'Export the base model to get both',
   'eme.inherit.title': 'Inherited Animations',
   'eme.inherit.permission':
       'Reads the parent model to keep inherited animations in sync',
@@ -374,6 +468,10 @@ const DE = {
   'eme.example.group.helper': 'Hilfs- und Testmodelle',
   'eme.example.description.little_explorer':
       'Kleiner Humanoid mit Kopf, Armen und Beinen, der umherläuft.',
+  'eme.example.description.patchwork_traveller':
+      'Reisender aus zwei Modellen, die sich in zwei Tabs öffnen. Der Körper ist das '
+      + 'Basismodell. Hut, Tasche, Laterne und Stiefel sind ein Add-on. Braucht Easy '
+      + 'Model Entities 2.8.0 oder neuer.',
   'eme.example.description.skybound_wanderer':
       'Humanoid mit Flügeln auf dem Rücken. Zeigt, wie Flügel und Arme zusammenspielen.',
   'eme.example.description.acorn_trotter':
@@ -532,10 +630,14 @@ const DE = {
   'eme.dialog.blockingIssues': 'Blockiert den Export',
   'eme.dialog.warnings': 'Warnungen',
   'eme.action.wrapInRootBone': 'In Root-Bone einpacken',
+  'eme.action.keepOneTexture': 'Eine Textur pro Würfel behalten',
   'eme.validator.modelLoad': 'Easy Model Entities: Modell lädt im Mod',
   'eme.message.exportBlocked': 'Der Export ist blockiert. Bitte behebe zuerst diese Probleme:',
   'eme.message.exportWarnings': 'Bitte prüfe diese Warnungen:',
   'eme.message.exportAnyway': 'Trotzdem exportieren?',
+  'eme.message.mixedTextures':
+      'Der Mod kann nur eine Textur pro Würfel. Klicke auf die Warnung in der '
+      + 'Statusleiste, um das zu beheben',
   'eme.message.overwriteTitle': 'Vorhandene Dateien überschreiben?',
   'eme.message.overwriteFiles': '%0 Datei(en) sind bereits vorhanden und werden überschrieben:',
   'eme.button.export': 'Exportieren',
@@ -558,7 +660,14 @@ const DE = {
       'Der Mod nutzt für alle Texturen die UV-Größe des Projekts. Prüfe diese '
       + 'Texturen: %0',
   'eme.validation.MIXED_TEXTURES_PER_CUBE':
-      'Der Mod kann nur eine Textur pro Würfel. Diese Würfel nutzen mehrere: %0',
+      'Der Mod kann nur eine Textur pro Würfel und zeigt die erste auf allen '
+      + 'Seiten. Teile diese Würfel auf oder klicke auf "Eine Textur pro '
+      + 'Würfel behalten": %0',
+  'eme.validation.UNTEXTURED_FACES':
+      'Seiten ohne Textur sind im Spiel unsichtbar. Prüfe diese Würfel: %0',
+  'eme.validation.ONLY_FIRST_TEXTURE':
+      'Modelle im Format Modded Entity haben eine Textur. Der Mod nimmt die '
+      + 'erste in der Liste: %0',
   'eme.validation.HIDDEN_ELEMENT':
       'Ausgeblendete Teile sind im Spiel trotzdem zu sehen: %0',
   'eme.validation.DUPLICATE_GROUP_NAME':
@@ -580,7 +689,9 @@ const DE = {
   'eme.validation.range': '%0 muss zwischen %1 und %2 liegen',
   'eme.validation.positive': '%0 muss größer als 0 sein',
   'eme.validation.choice': '%0 muss einer dieser Werte sein: %1',
+  'eme.validation.budget.notLoaded': '%0. Der Mod lädt das Modell nicht',
   'eme.validation.budget.textureSize': 'Textur größer als %0x%0',
+  'eme.validation.budget.uvSize': 'UV-Größe des Projekts größer als %0x%0',
   'eme.validation.budget.modelSize': 'Modelldatei größer als %0 MB',
   'eme.validation.budget.cubeCount': 'Mehr als %0 Würfel',
   'eme.validation.budget.boneCount': 'Mehr als %0 Bones',
@@ -608,6 +719,9 @@ const DE = {
       + 'einfache Zahlen und überspringt diese Keyframes',
   'eme.validation.UNSUPPORTED_ANIMATION_CHANNEL':
       'Die Animation "%0" nutzt den Kanal "%1". Der Mod ignoriert ihn',
+  'eme.validation.BEZIER_KEYFRAMES':
+      'Die Animation "%0" nutzt Bezier-Keyframes. Der Mod spielt sie linear ab, '
+      + 'nimm weiche Keyframes für Kurven',
   'eme.validation.ANIMATIONS_NEVER_PLAYED':
       'Die Vorlage %0 hat keine Animationen, daher laufen diese nie: %1. '
       + 'Wähle eine animierte Vorlage',
@@ -625,6 +739,8 @@ const DE = {
   'eme.validation.ABSOLUTE_PATH':
       'Der Pfad %0 muss relativ zum gewählten Ordner sein',
   'eme.texture.custom': 'Eigene Textur',
+  'eme.texture.usedBy': 'Auch in %0',
+  'eme.texture.replacedBy': 'Kommt aus %0',
   'eme.message.openProjectFirst': 'Öffne zuerst ein Projekt',
   'eme.message.packsExported': 'Easy Model Entities Packs exportiert',
   'eme.message.modProjectWritten':
@@ -648,6 +764,84 @@ const DE = {
   'eme.error.notFound':
       'Der Ordner für %0 existiert nicht mehr. Wähle den Ordner erneut',
   'eme.message.selectResourcesDirectory': 'Ordner src/main/resources auswählen',
+  'eme.message.unpackModProject':
+      'Die Web-App kann nicht in Ordner schreiben. Entpacke die ZIP-Datei nach '
+      + 'src/main/resources. Gibt es dort schon ein Render-Profil, kopiere '
+      + 'vorher dessen `add_ons` und `texture_blends` in das neue.',
+  'eme.linked.title': 'Verknüpfte Modelle',
+  'eme.linked.permission':
+      'Liest das Basismodell und die Add-ons zu diesem Modell, um sie als '
+      + 'Vorschau anzuzeigen',
+  'eme.linked.action.link': 'Verknüpfte Modelle...',
+  'eme.linked.action.linkDescription':
+      'Wählt das Basismodell oder die Add-ons für die Vorschau aus.',
+  'eme.linked.action.show': 'Verknüpfte Modelle anzeigen',
+  'eme.linked.action.showDescription':
+      'Zeigt das Basismodell und die Add-ons als Vorschau, die sich nicht '
+      + 'bearbeiten lässt.',
+  'eme.linked.dialogInfo':
+      'Verknüpfte Modelle erscheinen als durchsichtige Vorschau. Ist dieses '
+      + 'Modell ein Add-on, wähle sein Basismodell. Ist es das Basismodell, '
+      + 'wähle seine Add-ons. Sie werden mit exportiert.',
+  'eme.linked.source': 'Render-Profil',
+  'eme.linked.source.files': 'Dateien auswählen',
+  'eme.linked.base': 'Basismodell',
+  'eme.linked.addOn': 'Add-on %0',
+  'eme.linked.saveFirst':
+      'Speichere das Modell zuerst, dann kannst du andere verknüpfen',
+  'eme.linked.openOther': 'Öffne zuerst das andere Modell in einem zweiten Tab',
+  'eme.linked.open': 'Öffnen',
+  'eme.linked.empty': 'Noch keine Modelle verknüpft.',
+  'eme.linked.hint':
+      'Die durchsichtigen Teile gehören zu diesen Modellen. Klicke auf einen '
+      + 'Namen, um das Modell zu öffnen und zu bearbeiten.',
+  'eme.linked.role.base': 'Basismodell',
+  'eme.linked.role.addOn': 'Add-on',
+  'eme.linked.role.animations': 'Animationen',
+  'eme.linked.role.current': 'Dieses Modell',
+  'eme.linked.textureShared':
+      '%1 nutzt %0 auch, die Änderung gilt also auch dort',
+  'eme.linked.textureReplaced':
+      'Der Mod nimmt %0 aus %1. Ändere die Textur dort',
+  'eme.linked.warning.notOpen':
+      'Öffne %0 in einem anderen Tab, um es hier zu zeigen und zu exportieren',
+  'eme.linked.shown': 'Vorschau: %0',
+  'eme.linked.warning.unreadable':
+      'Das verknüpfte Modell %0 konnte nicht gelesen werden',
+  'eme.linked.openModel': '%0 öffnen',
+  'eme.linked.issue': 'Add-on %0: %1',
+  'eme.linked.error.budget':
+      'Der Mod kann das Add-on %0 nicht anzeigen. Zusammen sind die Modelle zu '
+      + 'groß: %1',
+  'eme.linked.warning.clipLengths':
+      'Diese Animationen im Add-on %0 sind im Basismodell anders lang. Der Mod '
+      + 'nimmt die Länge aus dem Basismodell: %1',
+  'eme.linked.warning.pivots':
+      'Diese Gruppen im Add-on %0 haben im Basismodell einen anderen '
+      + 'Drehpunkt. Ihre Teile sind im Spiel verschoben: %1',
+  'eme.linked.warning.rotations':
+      'Diese Gruppen im Add-on %0 sind im Basismodell anders gedreht. Der Mod '
+      + 'nimmt die Drehung aus dem Basismodell: %1',
+  'eme.linked.warning.addedToRoot':
+      'Diese Gruppen im Add-on %0 haben im Basismodell keine passende '
+      + 'Obergruppe und folgen nur dem Root: %1',
+  'eme.setting.linked_model_opacity':
+      'Deckkraft verknüpfter Modelle (Easy Model Entities)',
+  'eme.setting.linked_model_opacity.description':
+      'Deckkraft der Vorschau von Basismodell und Add-ons in Prozent.',
+  'eme.setting.linked_models_panel':
+      'Panel „Verknüpfte Modelle“ immer anzeigen (Easy Model Entities)',
+  'eme.setting.linked_models_panel.description':
+      'Zeigt das Panel auch, wenn noch keine Modelle verknüpft sind.',
+  'eme.validation.LINKED_MODELS_NOT_READ':
+      'Die verknüpften Modelle konnten nicht gelesen werden. Im Export fehlen '
+      + 'die Add-ons',
+  'eme.validation.ADD_ON_TEXTURE_UNREADABLE':
+      'Die Add-on-Textur %0 konnte nicht gelesen werden. Öffne das Add-on und '
+      + 'prüfe seine Texturen',
+  'eme.validation.EXPORTS_ADD_ON_ONLY':
+      'Dieses Modell ist ein Add-on. Der Export enthält das Basismodell %0 '
+      + 'nicht. Exportiere das Basismodell, um beide zu bekommen',
   'eme.inherit.title': 'Geerbte Animationen',
   'eme.inherit.permission':
       'Liest das Parent-Modell, um geerbte Animationen abzugleichen',
@@ -737,8 +931,13 @@ function translate(key) {
 
 function t(key, ...params) {
   return params.reduce(
-      (text, param, index) => text.replaceAll(`%${index}`, String(param)),
+      (text, param, index) => text.replaceAll(`%${index}`,
+          () => String(param)),
       translate(key));
+}
+
+function validationIssue(code, ...params) {
+  return {code: code, message: t(`eme.validation.${code}`, ...params)};
 }
 
 class LocalizedError extends Error {
@@ -748,4 +947,6 @@ class LocalizedError extends Error {
   }
 }
 
-module.exports = {EN, DE, LocalizedError, registerTranslations, t};
+module.exports = {
+  EN, DE, LocalizedError, registerTranslations, t, validationIssue
+};

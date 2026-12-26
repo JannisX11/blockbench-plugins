@@ -151,20 +151,21 @@ function issueSection(title, issues) {
 }
 
 function issueFields(state) {
-  const issues = state.geometryIssues || {};
+  const issues = state.issues || {};
+  const fixes = state.fixes || [];
   const sections = [
     ...issueSection(t('eme.dialog.blockingIssues'), issues.errors),
     ...issueSection(t('eme.dialog.warnings'), issues.warnings)
   ];
   const fields = {};
   if (sections.length > 0) {
-    fields.geometry_issues = {type: 'info', text: sections.join('\n\n')};
+    fields.issues = {type: 'info', text: sections.join('\n\n')};
   }
-  if (state.onWrapInRootBone) {
-    fields.wrap_in_root_bone = {
+  if (fixes.length > 0) {
+    fields.fixes = {
       type: 'buttons',
-      buttons: [t('eme.action.wrapInRootBone')],
-      click: () => state.onWrapInRootBone()
+      buttons: fixes.map((fix) => fix.label),
+      click: (index) => state.onFix(fixes[index])
     };
   }
 
@@ -295,11 +296,11 @@ function openExportDialog(options) {
     width: 560,
     form: buildFormConfig(settings, {
       ...options,
-      onWrapInRootBone: options.onWrapInRootBone ? () => {
+      onFix(fix) {
         const form = dialog.getFormResult();
         dialog.hide();
-        options.onWrapInRootBone(form);
-      } : undefined
+        options.onFix(fix, form);
+      }
     }),
     onFormChange(form) {
       const key = presetKey(form);
