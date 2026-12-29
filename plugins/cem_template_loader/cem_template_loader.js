@@ -3,7 +3,8 @@
   const connection = {
     roots: [
       `https://ewanhowell.com/assets`,
-      `https://raw.githubusercontent.com/ewanhowell5195/ewanhowell/main/public/assets`
+      `https://raw.githubusercontent.com/ewanhowell5195/ewanhowell/main/public/assets`,
+      `https://esm.sh/gh/ewanhowell5195/ewanhowell/public/assets`
     ],
     rootIndex: 0
   }
