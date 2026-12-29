@@ -1121,5 +1121,18 @@
         ]
       }
     ]
+  },
+  "9.2.2": {
+    "title": "9.2.2",
+    "date": "2026-12-29",
+    "author": "Ewan Howell",
+    "categories": [
+      {
+        "title": "Changes",
+        "list": [
+          "The template models and animation documentation are now loaded from ewanhowell.com instead of wynem.com"
+        ]
+      }
+    ]
   }
 }
