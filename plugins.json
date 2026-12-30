@@ -1883,5 +1883,20 @@
 		"website": "https://github.com/BbIJABNPOBATEJb/Armor-Trim-Editor",
 		"repository": "https://github.com/BbIJABNPOBATEJb/Armor-Trim-Editor",
 		"bug_tracker": "https://github.com/BbIJABNPOBATEJb/Armor-Trim-Editor/issues"
+	},
+	"creative_mode_plus": {
+		"title": "Creative Mode Plus",
+		"icon": "icon.png",
+		"author": "Caio Raphael, Steffen Bahrmann",
+		"description": "Build like in Minecraft creative mode: fly with WASD, place, remove and pick cubes and groups, with a hotbar, area selection, rotate, tilt and mirror.",
+		"tags": ["Modeling", "Viewport"],
+		"version": "1.0.0",
+		"min_version": "5.0.0",
+		"variant": "both",
+		"creation_date": "2026-12-18",
+		"has_changelog": true,
+		"website": "https://github.com/Bahrmann-Development/blockbench-creative-mode-plus",
+		"repository": "https://github.com/Bahrmann-Development/blockbench-creative-mode-plus",
+		"bug_tracker": "https://github.com/Bahrmann-Development/blockbench-creative-mode-plus/issues"
 	}
 }

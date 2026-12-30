@@ -1,0 +1,29 @@
+{
+	"1.0.0": {
+		"title": "1.0.0",
+		"date": "2026-12-18",
+		"author": "Steffen Bahrmann",
+		"categories": [
+			{
+				"title": "New Features",
+				"list": [
+					"First release as Creative Mode Plus, based on Creative Mode 1.0.0 by Caio Raphael",
+					"Hotbar with ten slots (1 to 9 and 0, scroll wheel), saved with the project",
+					"Middle click picks cubes and whole top level groups",
+					"Collection on slot 0: area between two corners or single parts, placed as one",
+					"Rotate (R), tilt (F) and mirror (M) before placing",
+					"Key overview in the viewport (H), English and German texts"
+				]
+			},
+			{
+				"title": "Changes",
+				"list": [
+					"Left click places, right click removes",
+					"Works with Blockbench 5, movement speed no longer depends on the frame rate",
+					"Only the new parts are redrawn after placing",
+					"All listeners and timers are removed when the plugin is unloaded"
+				]
+			}
+		]
+	}
+}
