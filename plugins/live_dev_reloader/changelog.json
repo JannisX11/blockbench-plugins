@@ -51,5 +51,35 @@
         ]
       }
     ]
+  },
+  "1.2.0": {
+    "title": "1.2.0",
+    "date": "2026-12-22",
+    "author": "Ewan Howell",
+    "categories": [
+      {
+        "title": "New Features",
+        "list": [
+          "Watched themes can now use @import to split their CSS across multiple local files, which are watched for changes too",
+          "Added Configure watched theme options, for themes that have options"
+        ]
+      },
+      {
+        "title": "Changes",
+        "list": [
+          "Watched themes now load through Blockbench's own theme system, so they look the same as when installed",
+          "Watched themes are now previewed on top of the default theme instead of the selected theme",
+          "The theme dialog is disabled while a theme is being watched"
+        ]
+      },
+      {
+        "title": "Bug Fixes",
+        "list": [
+          "Fixed themes with borders enabled breaking the first rule of their CSS",
+          "Fixed colours and fonts missing from a watched theme being taken from the selected theme instead of the defaults",
+          "Fixed the viewport grid, wireframe and gizmo colours not following the watched theme"
+        ]
+      }
+    ]
   }
 }
