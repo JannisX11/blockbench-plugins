@@ -1883,5 +1883,20 @@
 		"website": "https://github.com/BbIJABNPOBATEJb/Armor-Trim-Editor",
 		"repository": "https://github.com/BbIJABNPOBATEJb/Armor-Trim-Editor",
 		"bug_tracker": "https://github.com/BbIJABNPOBATEJb/Armor-Trim-Editor/issues"
+	},
+	"cube_merge": {
+		"title": "Cube Merge",
+		"author": "MarkPlay",
+		"icon": "icon.png",
+		"description": "Merge selected cubes or folders into one object while keeping appearance, geometry, UV and animations; split back into cubes or export without meshes.",
+		"tags": [
+			"Minecraft: Java Edition",
+			"Cubes",
+			"Utility"
+		],
+		"version": "1.0.0",
+		"variant": "both",
+		"min_version": "5.2.4",
+		"repository": "https://github.com/murik1889/blockbench-cube-merge-"
 	}
 }
