@@ -34,6 +34,8 @@ import {
   EXT_SKINNED_MESHES,
   restWorldMatrix,
 } from './azure-mesh.js';
+import { setGroupWeights } from './azure-group-weights.js';
+import { geometryUsesInvertFaces } from './azure-invert-faces.js';
 
 const FORMAT_ID = 'azure_model';
 
@@ -54,9 +56,9 @@ const OPEN_MODES = {
 };
 
 function isAzureGeometry(model) {
-  return Array.isArray(model?.bones) && model.bones.some(bone =>
+  return (Array.isArray(model?.bones) && model.bones.some(bone =>
     bone && (bone[EXT_ARMATURE] || bone[EXT_ARMATURE_BONE] || bone[EXT_SKINNED_MESHES] || bone[EXT_MESH_PARTS])
-  );
+  )) || geometryUsesInvertFaces(model);
 }
 
 function hasPolyMesh(model) {
@@ -126,6 +128,13 @@ export function handleGeometryParsed(event) {
   } catch (error) {
     console.error('[AzureLib] Mesh import failed', error);
     report.warnings.push(`Mesh import failed: ${error?.message || error}`);
+  }
+
+  try {
+    rebuildGroupMeshes(state.model, report);
+  } catch (error) {
+    console.error('[AzureLib] Group mesh import failed', error);
+    report.warnings.push(`Group mesh import failed: ${error?.message || error}`);
   }
 
   Canvas.updateAll();
@@ -314,6 +323,57 @@ function rebuildRigidMeshes(model, report) {
         position => fromBedrock(position),
         mesh => restWorldMatrix(mesh).invert().multiply(groupSpace)
       );
+      report.meshes++;
+    }
+  }
+}
+
+function rebuildGroupMeshes(model, report) {
+  if (!Array.isArray(model?.bones)) return;
+  for (const bone of model.bones) {
+    const entries = bone[EXT_SKINNED_MESHES];
+    if (!Array.isArray(entries) || bone[EXT_ARMATURE] || bone[EXT_ARMATURE_BONE]) continue;
+    const group = findGroup(bone.name);
+    if (!group || !canHoldMeshes()) {
+      report.warnings.push(`Group-skinned meshes on "${bone.name}" could not be imported.`);
+      continue;
+    }
+
+    for (const entry of entries) {
+      const polys = explicitPolys(entry);
+      if (!polys.length || !Array.isArray(entry.positions)) continue;
+      const parentSpace = new THREE.Matrix4()
+        .makeTranslation(...group.origin)
+        .multiply(restWorldMatrix(group).invert());
+      const { mesh, keyOf } = buildMesh(
+        group,
+        entry,
+        entry,
+        polys,
+        position => fromBedrock(position),
+        built => restWorldMatrix(built).invert(),
+        parentSpace
+      );
+
+      const joints = Array.isArray(entry.joints) ? entry.joints : [];
+      const weights = Array.isArray(entry.weights) ? entry.weights : [];
+      const missing = new Set();
+      for (const [position, key] of keyOf) {
+        const values = {};
+        for (const pair of weights[position] || []) {
+          if (!Array.isArray(pair)) continue;
+          const [index, weight = 1] = pair;
+          if (!Number.isFinite(weight) || weight <= 0) continue;
+          const target = findGroup(joints[index]);
+          if (!target && joints[index] !== bone.name) missing.add(joints[index] || String(index));
+          const id = (target || group).uuid;
+          values[id] = (values[id] || 0) + weight;
+        }
+        setGroupWeights(mesh, key, values);
+      }
+      if (missing.size) {
+        report.warnings.push(`Mesh "${mesh.name}" references missing group bones (${[...missing].join(', ')}); those influences were assigned to its parent.`);
+      }
       report.meshes++;
     }
   }
@@ -524,7 +584,7 @@ const SETTINGS_CATEGORY = 'azurelib';
 
 let addedSettingsCategory = false;
 
-function ensureSettingsCategory() {
+export function ensureSettingsCategory() {
   const S = globalThis.Settings;
   if (!S?.structure) return 'general';
   if (S.structure[SETTINGS_CATEGORY]) return SETTINGS_CATEGORY;
@@ -544,7 +604,7 @@ function ensureSettingsCategory() {
   return S.structure[SETTINGS_CATEGORY] ? SETTINGS_CATEGORY : 'general';
 }
 
-function removeSettingsCategory() {
+export function removeSettingsCategory() {
   const S = globalThis.Settings;
   if (!addedSettingsCategory || !S?.structure?.[SETTINGS_CATEGORY]) return;
   if (Object.keys(S.structure[SETTINGS_CATEGORY].items || {}).length) return;
@@ -685,3 +745,4 @@ export function unregisterMeshImport() {
   importAction = null;
   pending = null;
 }
+

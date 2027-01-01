@@ -28,6 +28,7 @@ function captureOriginalsOnce() {
     compileBedrockKeyframe: Keyframe.prototype.compileBedrockKeyframe,
     getUndoCopy: Keyframe.prototype.getUndoCopy,
     extend: Keyframe.prototype.extend,
+    interpolate: globalThis.BoneAnimator?.prototype?.interpolate,
   };
   try {
     ORIG_REVERSE_CONDITION = BarItems.reverse_keyframes?.condition || null;
@@ -50,6 +51,12 @@ export function registerKeyframeOverrides() {
     Keyframe.prototype.getUndoCopy          = getUndoCopy;
     Keyframe.prototype.extend               = extendKeyframe;
     Keyframe.prototype._azurePatched        = true;
+  }
+
+  const boneAnimatorProto = globalThis.BoneAnimator?.prototype;
+  if (boneAnimatorProto && ORIG.interpolate && !boneAnimatorProto._azurePatched) {
+    boneAnimatorProto.interpolate = interpolateOverride;
+    boneAnimatorProto._azurePatched = true;
   }
 
   if (BarItems.reverse_keyframes && !BarItems.reverse_keyframes._azurePatched) {
@@ -77,6 +84,11 @@ export function unregisterKeyframeOverrides() {
       Keyframe.prototype.extend               = ORIG.extend;
       delete Keyframe.prototype._azurePatched;
     }
+    const boneAnimatorProto = globalThis.BoneAnimator?.prototype;
+    if (boneAnimatorProto?._azurePatched && ORIG.interpolate) {
+      boneAnimatorProto.interpolate = ORIG.interpolate;
+      delete boneAnimatorProto._azurePatched;
+    }
     if (BarItems.reverse_keyframes?._azurePatched && ORIG_REVERSE_CONDITION) {
       BarItems.reverse_keyframes.condition = ORIG_REVERSE_CONDITION;
       delete BarItems.reverse_keyframes._azurePatched;
@@ -103,6 +115,15 @@ export function unregisterKeyframeOverrides() {
 //
 // Returning undefined from the listener leaves BB's normal dispatch in
 // place, which is what we want for catmullrom/bezier/step segments.
+
+function interpolateOverride(channel, allowExpression, axis) {
+  if (!axis || Format?.id !== 'azure_model') {
+    return ORIG.interpolate.apply(this, arguments);
+  }
+  const values = ORIG.interpolate.call(this, channel, allowExpression);
+  if (!Array.isArray(values)) return values;
+  return values[getAxisNumber(axis)];
+}
 
 function azureInterpolateListener(args) {
   if (Format?.id !== 'azure_model') return;

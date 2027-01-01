@@ -19,8 +19,15 @@ import {
 } from './animation/azure-keyframes.js';
 import AzureConfig, {
   TYPE_OPTIONS,
-  onSettingsChanged
+  onSettingsChanged,
+  registerSettingsLifecycle,
+  unregisterSettingsLifecycle
 } from './core/azure-settings.js';
+import {
+  TEXTURE_MODE_OPTIONS,
+  getTextureMode,
+  setTextureMode
+} from './core/azure-texture-mode.js';
 import codec, {
   registerAzureCodec,
   unregisterAzureCodec,
@@ -40,6 +47,7 @@ let exportAction, exportDisplay, importDisplay, settingsButton;
 
 export function loadAzureLib() {
       registerAzureCodec();
+      registerSettingsLifecycle();
       initializeAnimationUI();
       registerKeyframeOverrides();
       registerRig();
@@ -76,9 +84,17 @@ export function loadAzureLib() {
                   default: AzureConfig.objectType,
                   options: TYPE_OPTIONS,
                 },
+                textureMode: {
+                  label: 'Textures',
+                  type: 'select',
+                  default: getTextureMode(),
+                  options: TEXTURE_MODE_OPTIONS,
+                },
               },
               onConfirm(form) {
-                Object.assign(AzureConfig, form);
+                const { textureMode, ...config } = form;
+                Object.assign(AzureConfig, config);
+                setTextureMode(textureMode);
                 onSettingsChanged();
               },
             }).show();
@@ -120,7 +136,7 @@ export function loadAzureLib() {
 
       settingsButton = new Action('azurelib_settings', {
         name: 'AzureLib Model Settings',
-        description: 'Change model type',
+        description: 'Change model type and texture mode',
         icon: 'info',
         condition: () => Format.id === 'azure_model',
         click: () => {
@@ -138,9 +154,17 @@ export function loadAzureLib() {
                 default: AzureConfig.objectType,
                 options: TYPE_OPTIONS,
               },
+              textureMode: {
+                label: 'Textures',
+                type: 'select',
+                default: getTextureMode(),
+                options: TEXTURE_MODE_OPTIONS,
+              },
             },
             onConfirm: result => {
-              Object.assign(AzureConfig, result);
+              const { textureMode, ...config } = result;
+              Object.assign(AzureConfig, config);
+              setTextureMode(textureMode);
               onSettingsChanged();
               dialog.hide();
             },
@@ -156,6 +180,7 @@ export function loadAzureLib() {
       exportDisplay.delete();
       importDisplay.delete();
       settingsButton.delete();
+      unregisterSettingsLifecycle();
       unregisterRig();
       unregisterKeyframeOverrides();
       unloadAnimationUI();

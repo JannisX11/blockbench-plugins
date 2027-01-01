@@ -36,28 +36,22 @@ export const DEFAULT_CONFIG = Object.freeze({
 
 export const AzureConfig = Object.assign({}, DEFAULT_CONFIG);
 
-let _ghostModel = null;
+const projectConfigs = new WeakMap();
+const ghostModels = new Map();
+let lifecycleRegistered = false;
 
-function removeGhostPlayer() {
-  if (_ghostModel) {
-    scene.remove(_ghostModel);
-    _ghostModel = null;
-  }
+function replaceConfig(values) {
+  for (const key of Object.keys(AzureConfig)) delete AzureConfig[key];
+  Object.assign(AzureConfig, DEFAULT_CONFIG, values || {});
 }
 
-function injectGhostPlayer() {
-  removeGhostPlayer();
-
-  // Use Blockbench's own display reference player model directly.
-  // It's already built, skinned, and kept up to date by updateDisplaySkin().
-  // We just clone its THREE.Object3D and add it to the edit mode scene.
+function buildGhostPlayer() {
   const refPlayer = displayReferenceObjects?.refmodels?.player;
   if (!refPlayer) {
     console.warn('[AzureLib] displayReferenceObjects.refmodels.player not available');
-    return;
+    return null;
   }
 
-  // Ensure the model is initialised (it lazy-builds on first Display tab visit)
   if (!refPlayer.initialized) {
     for (const model of refPlayer.models) {
       refPlayer.buildModel(model);
@@ -67,38 +61,108 @@ function injectGhostPlayer() {
     refPlayer.initialized = true;
   }
 
-  // Clone so we don't disturb the Display tab's own copy
-  _ghostModel = refPlayer.model.clone();
-
-  _ghostModel.children.forEach(mesh => {
+  const ghost = refPlayer.model.clone();
+  ghost.name = 'azurelib_ghost_player';
+  ghost.children.forEach(mesh => {
     mesh.rotation.set(0, 0, 0);
   });
-
-  scene.add(_ghostModel);
-  console.log('[AzureLib] Ghost player injected using display refmodel.');
+  return ghost;
 }
 
-/**
- * Applies configuration and injects armor templates when applicable.
- */
-export function onSettingsChanged() {
-  Modes.selected.select();
+function detachGhost(project) {
+  const ghost = project && ghostModels.get(project);
+  if (ghost?.parent) ghost.parent.remove(ghost);
+}
+
+function attachGhost(project) {
+  const ghost = project && ghostModels.get(project);
+  if (!ghost || project !== Project) return;
+  ghost.visible = !Modes.display;
+  if (ghost.parent !== scene) scene.add(ghost);
+}
+
+function removeGhostPlayer(project = Project) {
+  if (!project) return;
+  detachGhost(project);
+  ghostModels.delete(project);
+}
+
+function injectGhostPlayer(project = Project) {
+  if (!project) return;
+  if (!ghostModels.has(project)) {
+    const ghost = buildGhostPlayer();
+    if (!ghost) return;
+    ghostModels.set(project, ghost);
+    console.log('[AzureLib] Ghost player injected using display refmodel.');
+  }
+  attachGhost(project);
+}
+
+function handleSelectProject(event) {
+  const project = event?.project;
+  replaceConfig(project && projectConfigs.get(project));
+  attachGhost(project);
+}
+
+function handleUnselectProject(event) {
+  const project = event?.project;
+  if (!project) return;
+  projectConfigs.set(project, Object.assign({}, AzureConfig));
+  detachGhost(project);
+}
+
+function handleCloseProject(event) {
+  const project = event?.project;
+  if (!project) return;
+  removeGhostPlayer(project);
+  projectConfigs.delete(project);
+}
+
+function handleSelectMode() {
+  const ghost = Project && ghostModels.get(Project);
+  if (ghost) ghost.visible = !Modes.display;
+}
+
+export function registerSettingsLifecycle() {
+  if (lifecycleRegistered) return;
+  lifecycleRegistered = true;
+  Blockbench.on('select_project', handleSelectProject);
+  Blockbench.on('unselect_project', handleUnselectProject);
+  Blockbench.on('close_project', handleCloseProject);
+  Blockbench.on('select_mode', handleSelectMode);
+}
+
+export function unregisterSettingsLifecycle() {
+  if (!lifecycleRegistered) return;
+  lifecycleRegistered = false;
+  Blockbench.removeListener('select_project', handleSelectProject);
+  Blockbench.removeListener('unselect_project', handleUnselectProject);
+  Blockbench.removeListener('close_project', handleCloseProject);
+  Blockbench.removeListener('select_mode', handleSelectMode);
+  for (const project of [...ghostModels.keys()]) removeGhostPlayer(project);
+}
+
+export function onSettingsChanged({ fromLoad = false } = {}) {
+  if (!Project) return;
+  Modes.selected?.select?.();
 
   if (AzureConfig.objectType === TYPE_ARMOR) {
-    if (Outliner.root.length === 0) {
+    if (fromLoad || ghostModels.has(Project)) {
+      injectGhostPlayer(Project);
+    } else if (Outliner.root.length === 0) {
       Codecs.project.parse(armorTemplate);
       console.log('[AzureLib] Loaded armor template.');
-
-      injectGhostPlayer();
-      Blockbench.once('close_project', removeGhostPlayer);
-      Blockbench.once('new_project', removeGhostPlayer);
+      injectGhostPlayer(Project);
     } else {
       alert(
         'Cannot apply Armor Template — please select Armor type in an empty project.'
       );
     }
-  } else if (AzureConfig.objectType === TYPE_ENTITY) {
-    Project.parent = 'builtin/entity';
+  } else {
+    removeGhostPlayer(Project);
+    if (AzureConfig.objectType === TYPE_ENTITY) {
+      Project.parent = 'builtin/entity';
+    }
   }
 }
 

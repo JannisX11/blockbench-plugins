@@ -32,11 +32,22 @@
  * © 2026 AzureDoom — MIT License
  */
 
+import {
+  GROUP_SKIN_MAX_INFLUENCES,
+  groupWeights,
+  hasGroupWeights,
+  normalizedGroupWeights,
+  registerGroupWeights,
+  unregisterGroupWeights,
+} from './azure-group-weights.js';
+
+import { registerGroupWeightBrush, unregisterGroupWeightBrush } from './azure-group-weight-brush.js';
+
 export const EXT_SKINNED_MESHES = 'azurelib:skinned_meshes';
 export const EXT_ARMATURE = 'azurelib:armature';
 export const EXT_ARMATURE_BONE = 'azurelib:armature_bone';
 export const EXT_MESH_PARTS = 'azurelib:mesh_parts';
-export const MAX_INFLUENCES = 4;
+export const MAX_INFLUENCES = GROUP_SKIN_MAX_INFLUENCES;
 
 const MIN_WEIGHT = 1e-4;
 const DEDUPE_PRECISION = 1e5;
@@ -82,7 +93,7 @@ function localMatrix(node) {
   const position = new THREE.Vector3(origin[0], origin[1], origin[2]);
   const parent = node.parent;
 
-  if (isNode(parent) && parent.getTypeBehavior?.('use_absolute_position') && Array.isArray(parent.origin)) {
+  if (isNode(parent) && (parent.getTypeBehavior ? parent.getTypeBehavior('use_absolute_position') : parent instanceof Group) && Array.isArray(parent.origin)) {
     position.x -= parent.origin[0];
     position.y -= parent.origin[1];
     position.z -= parent.origin[2];
@@ -288,7 +299,7 @@ function ownerBoneFor(element, bonesByName, bones) {
   return null;
 }
 
-function exportRigidMeshes(bones, bonesByName, warnings) {
+function exportRigidMeshes(bones, bonesByName, warnings, weightedMeshes) {
   if (!hasMeshes()) return 0;
 
   const builders = new Map();
@@ -297,7 +308,7 @@ function exportRigidMeshes(bones, bonesByName, warnings) {
 
   for (const mesh of Mesh.all) {
     if (!mesh.export) continue;
-    if (mesh.getArmature?.()) continue;
+    if (mesh.getArmature?.() || weightedMeshes.has(mesh)) continue;
 
     const parent = mesh.parent;
     if (isNode(parent) && !(parent instanceof Group)) {
@@ -343,6 +354,95 @@ function exportRigidMeshes(bones, bonesByName, warnings) {
     if (parts.has(bone)) bone[EXT_MESH_PARTS] = parts.get(bone);
   }
 
+  return exported;
+}
+
+function ensureGroupBone(group, bones, bonesByName, names) {
+  if (!group || names.get(group.name) !== 1) return null;
+  const existing = bonesByName.get(group.name);
+  if (existing) return existing;
+  if (group.export === false) return null;
+  const parent = group.parent instanceof Group ? group.parent : null;
+  if (parent && !ensureGroupBone(parent, bones, bonesByName, names)) return null;
+
+  const bone = {
+    name: group.name,
+    pivot: [-group.origin[0], group.origin[1], group.origin[2]],
+  };
+  if (parent) bone.parent = parent.name;
+  if (Array.isArray(group.rotation) && group.rotation.some(value => value !== 0)) {
+    bone.rotation = [-group.rotation[0], -group.rotation[1], group.rotation[2]];
+  }
+  if (group.reset) bone.reset = true;
+  bones.push(bone);
+  bonesByName.set(bone.name, bone);
+  return bone;
+}
+
+function exportGroupMeshes(bones, bonesByName, warnings, exported) {
+  if (!hasMeshes()) return exported;
+
+  const names = new Map();
+  for (const group of Group.all) names.set(group.name, (names.get(group.name) || 0) + 1);
+  const groups = new Map(Group.all.map(group => [group.uuid, group]));
+
+  for (const mesh of Mesh.all) {
+    if (!mesh.export || !hasGroupWeights(mesh)) continue;
+    const owner = ensureGroupBone(mesh.parent, bones, bonesByName, names);
+    if (!owner) {
+      warnings.push(`Mesh "${mesh.name}" has no uniquely named exported parent group; group skinning was skipped.`);
+      continue;
+    }
+
+    const available = new Map([[mesh.parent.uuid, mesh.parent]]);
+    const missing = new Set();
+    let truncated = 0;
+    for (const key of Object.keys(mesh.vertices)) {
+      for (const [id, weight] of Object.entries(groupWeights(mesh, key))) {
+        if (!Number.isFinite(weight) || weight <= 0 || available.has(id) || missing.has(id)) continue;
+        const group = groups.get(id);
+        if (group && ensureGroupBone(group, bones, bonesByName, names)) available.set(id, group);
+        else missing.add(id);
+      }
+      if (normalizedGroupWeights(mesh, key, available, Infinity).length > MAX_INFLUENCES) truncated++;
+    }
+
+    if (missing.size) {
+      warnings.push(`Mesh "${mesh.name}" references missing, duplicate or non-exported group bones (${[...missing].map(id => groups.get(id)?.name || id).join(', ')}); those influences follow its parent instead.`);
+    }
+    if (truncated) warnings.push(`Mesh "${mesh.name}": ${truncated} vertices have more than ${MAX_INFLUENCES} group weights. Only the strongest were kept.`);
+    if (available.size < 2) continue;
+
+    const joints = [owner.name];
+    const jointIndices = new Map([[mesh.parent.uuid, 0]]);
+    const builder = new PolyMeshBuilder();
+    const weights = [];
+    let external = false;
+    builder.addMesh(mesh, restWorldMatrix(mesh), (key, index) => {
+      weights[index] = normalizedGroupWeights(mesh, key, available).map(([id, weight]) => {
+        if (!jointIndices.has(id)) {
+          jointIndices.set(id, joints.length);
+          joints.push(available.get(id).name);
+        }
+        if (id !== mesh.parent.uuid) external = true;
+        return [jointIndices.get(id), weight];
+      });
+    });
+
+    if (builder.isEmpty() || !external) continue;
+    if (joints.length > 256) {
+      warnings.push(`Mesh "${mesh.name}" uses more than 256 joints; group skinning was skipped.`);
+      continue;
+    }
+    if (!Array.isArray(owner[EXT_SKINNED_MESHES])) owner[EXT_SKINNED_MESHES] = [];
+    owner[EXT_SKINNED_MESHES].push({
+      ...meshMetadata(mesh),
+      joints,
+      ...builder.toJSON(),
+      weights,
+    });
+    exported.add(mesh);
+  }
   return exported;
 }
 
@@ -533,8 +633,16 @@ export function injectMeshGeometry(geometry) {
   const bonesByName = new Map(bones.map(bone => [bone.name, bone]));
   const warnings = [];
 
+  const weightedMeshes = new Set();
   try {
-    exportRigidMeshes(bones, bonesByName, warnings);
+    exportGroupMeshes(bones, bonesByName, warnings, weightedMeshes);
+  } catch (error) {
+    console.error('[AzureLib] Group mesh export failed', error);
+    warnings.push(`Group mesh export failed: ${error?.message || error}`);
+  }
+
+  try {
+    exportRigidMeshes(bones, bonesByName, warnings, weightedMeshes);
     exportArmatures(bones, bonesByName, warnings);
   } catch (error) {
     console.error('[AzureLib] Mesh export failed', error);
@@ -552,6 +660,23 @@ export function injectMeshGeometry(geometry) {
 function runMeshValidation() {
   for (const message of lastExportWarnings) {
     this.warn({ message });
+  }
+
+  if (hasMeshes()) {
+    const groups = new Map(Group.all.map(group => [group.uuid, group]));
+    for (const mesh of Mesh.all) {
+      if (!hasGroupWeights(mesh)) continue;
+      const missing = new Set();
+      let over = 0;
+      for (const key of Object.keys(mesh.vertices)) {
+        for (const [id, weight] of Object.entries(groupWeights(mesh, key))) {
+          if (Number.isFinite(weight) && weight > 0 && !groups.has(id)) missing.add(id);
+        }
+        if (normalizedGroupWeights(mesh, key, groups, Infinity).length > MAX_INFLUENCES) over++;
+      }
+      if (missing.size) this.warn({ message: `Mesh "${mesh.name}" references ${missing.size} missing group bone(s); those influences follow its parent.` });
+      if (over) this.warn({ message: `Mesh "${mesh.name}" has ${over} vertices weighted to more than ${MAX_INFLUENCES} group bones. AzureLib keeps the strongest influences.` });
+    }
   }
 
   if (!hasArmatures()) return;
@@ -590,6 +715,8 @@ function runMeshValidation() {
 }
 
 export function registerMeshSupport() {
+  registerGroupWeights();
+  registerGroupWeightBrush();
   if (meshValidatorCheck || typeof ValidatorCheck === 'undefined') return;
 
   meshValidatorCheck = new ValidatorCheck('azurelib_meshes', {
@@ -600,7 +727,10 @@ export function registerMeshSupport() {
 }
 
 export function unregisterMeshSupport() {
+  unregisterGroupWeightBrush();
+  unregisterGroupWeights();
   meshValidatorCheck?.delete();
   meshValidatorCheck = null;
   lastExportWarnings = [];
 }
+

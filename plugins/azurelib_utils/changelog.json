@@ -297,5 +297,44 @@
 				]
 			}
 		]
+	},
+	"2.3.1": {
+		"title": "2.3.1",
+		"date": "2026-11-26",
+		"author": "AzureDoom",
+		"categories": [
+			{
+				"title": "Changes",
+				"list": [
+					"Added per-animation pose modifier weights and weight keyframe tracks",
+					"Ground IK targets now cast down onto the preview ground like AzIkTargets.ground in code",
+					"Adds Invert Faces for cubes in AzureLib models, set from the Element panel or the cube right-click menu. An inverted cube is turned inside out (seen from inside, hidden from outside) for rooms, mouths, shells and skyboxes, without needing negative cube dimensions.",
+					"Inverted cubes preview inside out in Blockbench. While a model has one, the preview hides back faces the way entities do in game. Change this under Settings > AzureLib > Preview back faces.",
+					"Inverted cubes export to the .geo.json as \"azurelib:invert_faces\": true and are restored when the .geo.json is opened again (requires an AzureLib version with inverted cube support).",
+					"Adds a Textures option to the AzureLib Model Settings dialog to choose Multiple Textures or Single Texture per project. The choice is saved in the .bbmodel and can also be changed under Project settings.",
+					"Switching a project to Single Texture keeps each face's assigned texture, so switching back to Multiple Textures restores them.",
+					"Adds vertex weighting against regular Blockbench groups. Meshes can deform between bones on different limbs without converting the existing cube-based rig into an armature.",
+					"Adds Assign Group Vertex Weight and Clear Group Vertex Weights in Edit mode for setting or removing influences on selected mesh vertices.",
+					"Adds the Group Weight Brush for painting weights against regular groups, with adjustable radius, strength and target weight, smooth falloff, paint-through support, Ctrl/Cmd to subtract and Shift for reduced intensity. Each stroke supports undo and redo.",
+					"Shows a smooth weight heatmap across mesh faces using Blockbench's native weight colors and material. The heatmap updates while painting and when changing target groups, and the original materials are restored when leaving the brush.",
+					"Group weights are saved in the .bbmodel using group UUIDs, so renaming a group does not lose its assignments. The four strongest influences are normalized for export.",
+					"Exports group-weighted meshes through AzureLib's existing skinned mesh format and restores their weights when importing an AzureLib .geo.json. Unweighted meshes still use poly_mesh and follow their parent group rigidly.",
+					"Previews group-weighted mesh deformation in Animate mode after AzureLib's procedural rig modifiers, including spring bones.",
+					"Adds Validator warnings for missing group weight targets, excessive influences and group skinning export problems.",
+					"Regular cubes, rigid meshes, group-weighted meshes and armatures can coexist in the same project. Blockbench's native armature Weight Brush remains separate. Requires an AzureLib version with polygon mesh and skinning support."
+				]
+			},
+			{
+				"title": "Fixes",
+				"list": [
+					"Fix 900039 to Item Display outputs, all my test exports are working, please stop breaking :'(",
+					"Fixes the armor preview player model showing up in other open projects. Each armor project now keeps its own preview player, shown only while its tab is open.",
+					"Fixes AzureLib model settings, such as the object type, carrying over between open projects.",
+					"Fixes opening a saved armor project sometimes loading the armor template a second time.",
+					"Hides the armor preview player in Display mode so it no longer overlaps Blockbench's reference model.",
+					"Fixes the Graph Editor showing a blank graph for AzureLib models."
+				]
+			}
+		]
 	}
 }
