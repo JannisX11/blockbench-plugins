@@ -17,55 +17,56 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
+const {isEmeFormat} = require('../format/EmeFormat');
+const {t} = require('../i18n/translations');
 const {describeTextureSource} = require('../utils/TextureResolver');
 
-let patchedVue = null;
+let entryMethods = null;
 let originalGetDescription = null;
 
 function texturesPanelVue() {
-  const panel = (typeof Panels !== 'undefined' && Panels.textures)
-      || (typeof Interface !== 'undefined' && Interface.Panels
-          && Interface.Panels.textures);
-
-  return (panel && panel.inside_vue) || null;
+  return (typeof Interface !== 'undefined'
+      && Interface.Panels?.textures?.inside_vue) || null;
 }
 
-function patchTexturePanel(formatId) {
-  const vue = texturesPanelVue();
-  if (!vue || typeof vue.getDescription !== 'function'
-      || originalGetDescription) {
+function describeSharedTexture({replacedBy, usedBy}) {
+  return replacedBy ? t('eme.texture.replacedBy', replacedBy)
+      : t('eme.texture.usedBy', usedBy.join(', '));
+}
+
+function patchTexturePanel(findSharedTexture) {
+  // Blockbench 5 builds every texture entry from its own component.
+  const methods =
+      texturesPanelVue()?.$options.components.Texture?.options?.methods;
+  if (!methods?.getDescription || entryMethods) {
     return;
   }
 
-  const original = vue.getDescription.bind(vue);
-  patchedVue = vue;
+  const original = methods.getDescription;
+  entryMethods = methods;
   originalGetDescription = original;
-  vue.getDescription = function (texture) {
-    const base = original(texture);
-    try {
-      if (typeof Format !== 'undefined' && Format && Format.id === formatId) {
-        const {label} = describeTextureSource({
-          namespace: texture.namespace,
-          folder: texture.folder,
-          name: texture.name,
-          path: texture.path
-        });
-
-        return `${base} - ${label}`;
-      }
-    } catch (error) {
+  methods.getDescription = function (texture) {
+    const size = original.call(this, texture);
+    const shared = findSharedTexture(texture);
+    if (shared) {
+      return `${describeSharedTexture(shared)} - ${size}`;
     }
 
-    return base;
+    return isEmeFormat() ? `${size} - ${describeTextureSource(texture).label}`
+        : size;
   };
 }
 
+function refreshTexturePanel() {
+  texturesPanelVue()?.$children.forEach((entry) => entry.$forceUpdate());
+}
+
 function unpatchTexturePanel() {
-  if (patchedVue && originalGetDescription) {
-    patchedVue.getDescription = originalGetDescription;
+  if (entryMethods) {
+    entryMethods.getDescription = originalGetDescription;
   }
-  patchedVue = null;
+  entryMethods = null;
   originalGetDescription = null;
 }
 
-module.exports = {patchTexturePanel, unpatchTexturePanel};
+module.exports = {patchTexturePanel, refreshTexturePanel, unpatchTexturePanel};

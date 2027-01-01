@@ -48,7 +48,7 @@ const exportIconSvg = require('./resources/export_icon.svg');
 const createIconSvg = require('./resources/create_icon.svg');
 const {
   EXPORT_FORMAT_IDS,
-  FORMAT_ID,
+  isExportFormat,
   registerEmeFormat,
   unregisterEmeFormat
 } = require('./format/EmeFormat');
@@ -58,6 +58,15 @@ const {
   registerAnimationInheritance,
   unregisterAnimationInheritance
 } = require('./animation/animationParentLink');
+const {
+  buildLinkedAddOns,
+  linkedAddOnBoxes,
+  linkedModelIssues,
+  refreshLinkedModels,
+  registerLinkedModels,
+  sharedTextureOf,
+  unregisterLinkedModels
+} = require('./linked/linkedModels');
 
 const STATIC_PRESET = 'statue';
 const ACTION_ID = 'eme_export';
@@ -69,6 +78,7 @@ let exportAction;
 let modelLoadCheck;
 let projectProperty;
 const pluginSettings = new Map();
+const announcedProjects = new WeakSet();
 
 function settingEnabled(name) {
   return pluginSettings.get(name)?.value === true;
@@ -78,7 +88,8 @@ function resolveDialogState() {
   const storedSettings = BlockbenchAdapter.loadSettings();
   const stats = BlockbenchAdapter.getModelStats();
   const bounds = BlockbenchAdapter.getModelBounds();
-  const visibleBounds = VisibleBounds.derive(BlockbenchAdapter.getModelCubes());
+  const visibleBounds = VisibleBounds.derive(
+      [...BlockbenchAdapter.getModelCubes(), ...linkedAddOnBoxes()]);
 
   let settings;
   let preset;
@@ -169,17 +180,19 @@ function runExport(settings) {
   const result = Validator.validateSettings(settings, {
     ...BlockbenchAdapter.getModelStats(),
     modelFileSize: BlockbenchAdapter.getModelFileSize(),
-    textureIssues: textureResolution.issues,
+    textureIssues: [...textureResolution.issues,
+      ...buildLinkedAddOns(settings).issues],
     referencedTextures: textureResolution.referencedOnly
   });
+  const linkedIssues = linkedModelIssues();
+  const errors = [...result.errors, ...linkedIssues.errors];
   const warnings = [...result.warnings, ...pairingWarnings(settings),
-    ...targetVersionWarnings(settings)];
+    ...targetVersionWarnings(settings), ...linkedIssues.warnings];
 
-  if (!result.valid) {
+  if (errors.length > 0) {
     Blockbench.showMessageBox({
       title: t('eme.dialog.title'),
-      message: `${t('eme.message.exportBlocked')}\n\n${formatIssues(
-          result.errors)}`
+      message: `${t('eme.message.exportBlocked')}\n\n${formatIssues(errors)}`
     });
     return;
   }
@@ -196,10 +209,46 @@ function runExport(settings) {
   }
 }
 
-function modelLoadErrors() {
-  const stats = BlockbenchAdapter.getModelLoadStats();
+function modelFixes() {
+  return new Map([
+    ['CUBE_OUTSIDE_GROUP', {
+      label: t('eme.action.wrapInRootBone'),
+      icon: 'create_new_folder',
+      apply: () => BlockbenchAdapter.wrapInRootBone(
+          t('eme.action.wrapInRootBone'))
+    }],
+    ['MIXED_TEXTURES_PER_CUBE', {
+      label: t('eme.action.keepOneTexture'),
+      icon: 'texture',
+      apply: () => BlockbenchAdapter.keepOneTexturePerCube(
+          t('eme.action.keepOneTexture'))
+    }]
+  ]);
+}
+
+function withFixes(issues) {
+  const fixes = modelFixes();
+
+  return issues.map((issue) => fixes.has(issue.code)
+      ? {...issue, fixes: [fixes.get(issue.code)]} : issue);
+}
+
+function announceMixedTextures(warnings) {
+  if (!warnings.some(({code}) => code === 'MIXED_TEXTURES_PER_CUBE')) {
+    announcedProjects.delete(Project);
+    return;
+  }
+
+  if (!announcedProjects.has(Project)) {
+    announcedProjects.add(Project);
+    BlockbenchAdapter.showMessage('eme.message.mixedTextures');
+  }
+}
+
+function checkModelLoad() {
+  const stats = BlockbenchAdapter.getModelStats();
   if (!stats.hasModel) {
-    return [];
+    return {errors: [], warnings: []};
   }
 
   const storedSettings = BlockbenchAdapter.loadSettings();
@@ -210,13 +259,11 @@ function modelLoadErrors() {
   const textureResolution = resolveTextures(
       BlockbenchAdapter.collectTextureLocations(), settings);
 
-  return Validator.validateModelLoad(settings,
+  const {errors, warnings} = Validator.validateModelLoad(settings,
       {...stats, textureIssues: textureResolution.issues});
-}
+  announceMixedTextures(warnings);
 
-function wrapInRootBoneAndReopen(formValues) {
-  BlockbenchAdapter.wrapInRootBone(t('eme.action.wrapInRootBone'));
-  openDialog(formValues);
+  return {errors: withFixes(errors), warnings: withFixes(warnings)};
 }
 
 function openDialog(formValues) {
@@ -225,17 +272,25 @@ function openDialog(formValues) {
     return;
   }
 
+  refreshLinkedModels({askPermission: true});
   const state = resolveDialogState();
-  const geometryIssues = Validator.validateGeometry(state.geometry);
-  const canWrapInRootBone = geometryIssues.errors.some(
-      (issue) => issue.code === 'CUBE_OUTSIDE_GROUP');
+  const {errors, warnings} = Validator.validateGeometry(state.geometry);
+  const linkedIssues = linkedModelIssues();
   openExportDialog({
     ...state,
     showCustomization: settingEnabled('enable_customization'),
     experimental: settingEnabled('enable_experimental'),
-    geometryIssues,
+    issues: {
+      errors: [...errors, ...linkedIssues.errors],
+      warnings: [...warnings, ...linkedIssues.warnings]
+    },
+    fixes: withFixes([...errors, ...warnings]).flatMap(
+        ({fixes}) => fixes || []),
     formValues,
-    onWrapInRootBone: canWrapInRootBone ? wrapInRootBoneAndReopen : undefined,
+    onFix(fix, currentValues) {
+      fix.apply();
+      openDialog(currentValues);
+    },
     onExport: runExport
   });
 }
@@ -246,9 +301,9 @@ BBPlugin.register('easy_model_entities', {
   author: 'Markus Bordihn',
   description: 'Export Blockbench models for the Easy Model Entities mod (Minecraft: Java Edition) as ready-to-install Data Pack and Resource Pack files.',
   tags: ['Minecraft: Java Edition', 'Format', 'Entity'],
-  version: '1.1.0',
+  version: '1.2.0',
   min_version: '5.0.0',
-  variant: 'desktop',
+  variant: 'both',
   await_loading: true,
   has_changelog: true,
   contributes: {
@@ -284,8 +339,7 @@ BBPlugin.register('easy_model_entities', {
       name: t('eme.action.export'),
       description: t('eme.action.exportDescription'),
       icon: EXPORT_ICON,
-      condition: () => typeof Format !== 'undefined' && Format
-          && EXPORT_FORMAT_IDS.includes(Format.id),
+      condition: isExportFormat,
       click() {
         openDialog();
       }
@@ -295,12 +349,14 @@ BBPlugin.register('easy_model_entities', {
 
     modelLoadCheck = BlockbenchAdapter.registerValidatorCheck(
         VALIDATOR_CHECK_ID, t('eme.validator.modelLoad'), EXPORT_FORMAT_IDS,
-        modelLoadErrors);
+        checkModelLoad);
 
-    patchTexturePanel(FORMAT_ID);
+    patchTexturePanel(sharedTextureOf);
     registerAnimationInheritance();
+    registerLinkedModels();
   },
   onunload() {
+    unregisterLinkedModels();
     unregisterAnimationInheritance();
     unpatchTexturePanel();
     unregisterEmeCodecHooks();

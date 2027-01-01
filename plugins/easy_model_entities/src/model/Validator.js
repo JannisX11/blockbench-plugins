@@ -34,7 +34,7 @@ const {
   isStandardClip,
   standardClipNames
 } = require('./presetTypes');
-const {t} = require('../i18n/translations');
+const {t, validationIssue} = require('../i18n/translations');
 
 const SUPPORTED_ANIMATION_CHANNELS = new Set(['rotation', 'position', 'scale']);
 const ANY_FINITE = [-Number.MAX_VALUE, Number.MAX_VALUE];
@@ -87,7 +87,15 @@ class Validator {
   static MODEL_LOAD_ERROR_CODES = new Set(['MISSING_TEXTURE',
     'INVALID_TEXTURE_LOCATION', 'DUPLICATE_TEXTURE_INDEX',
     'MISSING_TEXTURE_INDEX', 'HIGH_ANIMATION_COUNT', 'MISSING_BODY_PART',
-    'CUBE_OUTSIDE_GROUP']);
+    'CUBE_OUTSIDE_GROUP', 'LARGE_MODEL', 'LARGE_UV_SIZE', 'HIGH_CUBE_COUNT',
+    'HIGH_BONE_COUNT', 'DEEP_HIERARCHY']);
+
+  static MODEL_LOAD_WARNING_CODES = new Set(['UNSUPPORTED_ELEMENT',
+    'FACE_UV_ROTATION_IGNORED', 'PER_TEXTURE_UV_SIZE',
+    'MIXED_TEXTURES_PER_CUBE', 'UNTEXTURED_FACES', 'ONLY_FIRST_TEXTURE',
+    'DUPLICATE_GROUP_NAME', 'DUPLICATE_ANIMATION_NAME',
+    'UNSUPPORTED_ANIMATION_EXPRESSION', 'UNSUPPORTED_ANIMATION_CHANNEL',
+    'BEZIER_KEYFRAMES']);
 
   static #isFiniteNumber(value) {
     return typeof value === 'number' && Number.isFinite(value);
@@ -215,15 +223,17 @@ class Validator {
 
   static #budgetChecks(context) {
     const budgets = Validator.BUDGETS;
-    const textureSize = Validator.#isFiniteNumber(context.textureWidth)
-    && Validator.#isFiniteNumber(context.textureHeight)
-        ? Math.max(context.textureWidth, context.textureHeight) : undefined;
+    const textureSize = Math.max(context.textureWidth, context.textureHeight);
+    const uvSize = Math.max(context.uvWidth, context.uvHeight);
     const bytesPerMegabyte = 1024 * 1024;
 
     return [
       [textureSize, budgets.softTextureSize, budgets.maxTextureSize,
         'SOFT_TEXTURE_SIZE', 'LARGE_TEXTURE',
         (limit) => t('eme.validation.budget.textureSize', limit)],
+      [uvSize, budgets.maxTextureSize, budgets.maxTextureSize,
+        'LARGE_UV_SIZE', 'LARGE_UV_SIZE',
+        (limit) => t('eme.validation.budget.uvSize', limit)],
       [context.modelFileSize, budgets.softModelFileSizeBytes,
         budgets.maxModelFileSizeBytes, 'SOFT_MODEL_SIZE', 'LARGE_MODEL',
         (limit) => t('eme.validation.budget.modelSize',
@@ -288,6 +298,11 @@ class Validator {
     if (geometry.formatId === 'eme_entity') {
       Validator.#pushNamed(warnings, 'MIXED_TEXTURES_PER_CUBE',
           geometry.mixedTextureCubes);
+      Validator.#pushNamed(warnings, 'UNTEXTURED_FACES',
+          geometry.untexturedCubes);
+    } else if (geometry.textureNames?.length > 1) {
+      warnings.push(
+          validationIssue('ONLY_FIRST_TEXTURE', geometry.textureNames[0]));
     }
     Validator.#pushNamed(warnings, 'HIDDEN_ELEMENT', geometry.hiddenNodes);
     Validator.#pushNamed(warnings, 'DUPLICATE_GROUP_NAME',
@@ -377,10 +392,12 @@ class Validator {
 
     for (const [value, soft, max, softCode, maxCode, describe]
         of Validator.#budgetChecks(ctx)) {
-      if (!Validator.#isFiniteNumber(value)) {
-        continue;
-      }
-      if (value > max) {
+      if (value > max && Validator.MODEL_LOAD_ERROR_CODES.has(maxCode)) {
+        errors.push({
+          code: maxCode,
+          message: t('eme.validation.budget.notLoaded', describe(max))
+        });
+      } else if (value > max) {
         warnings.push({code: maxCode, message: describe(max)});
       } else if (value > soft) {
         warnings.push({code: softCode, message: describe(soft)});
@@ -415,11 +432,11 @@ class Validator {
         }).map((animation) => animation.name), ANIMATION_CLIPS.join(', '));
     (ctx.animations || []).forEach((animation) => {
       if (animation.hasExpression) {
-        warnings.push({
-          code: 'UNSUPPORTED_ANIMATION_EXPRESSION',
-          message: t('eme.validation.UNSUPPORTED_ANIMATION_EXPRESSION',
-              animation.name)
-        });
+        warnings.push(validationIssue('UNSUPPORTED_ANIMATION_EXPRESSION',
+            animation.name));
+      }
+      if (animation.hasBezier) {
+        warnings.push(validationIssue('BEZIER_KEYFRAMES', animation.name));
       }
       (animation.channels || []).forEach((channel) => {
         if (!SUPPORTED_ANIMATION_CHANNELS.has(channel)) {
@@ -462,8 +479,14 @@ class Validator {
   }
 
   static validateModelLoad(settings, context) {
-    return Validator.validateSettings(settings, context).errors.filter(
-        (issue) => Validator.MODEL_LOAD_ERROR_CODES.has(issue.code));
+    const {errors, warnings} = Validator.validateSettings(settings, context);
+
+    return {
+      errors: errors.filter(
+          ({code}) => Validator.MODEL_LOAD_ERROR_CODES.has(code)),
+      warnings: warnings.filter(
+          ({code}) => Validator.MODEL_LOAD_WARNING_CODES.has(code))
+    };
   }
 
   static getMissingBodyParts(bodyType, boneNames) {

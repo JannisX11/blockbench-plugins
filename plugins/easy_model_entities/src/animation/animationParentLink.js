@@ -17,10 +17,17 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-const path = require('path');
 const {BlockbenchAdapter} = require('../BlockbenchAdapter');
-const {FORMAT_ID} = require('../format/EmeFormat');
+const {FORMAT_ID, isEmeFormat} = require('../format/EmeFormat');
 const {t} = require('../i18n/translations');
+const {
+  fileLabel,
+  getFileSystem,
+  isDesktop,
+  path,
+  samePath,
+  toRelativePath
+} = require('../utils/desktopFiles');
 const {
   PARENT_FINGERPRINT,
   STATUS,
@@ -35,9 +42,10 @@ const {
   needsParentUpdate
 } = require('./animationInheritance');
 
+const {showMessage} = BlockbenchAdapter;
+
 const LINK_KEY = 'emeAnimationParent';
 const PROJECT_LINK = 'eme_animation_parent';
-const MESSAGE_DURATION = 4000;
 
 const checkedParentTimes = new WeakMap();
 const savedStates = new WeakMap();
@@ -48,20 +56,9 @@ let parentAction;
 let syncAction;
 let animationMenuItem;
 let groupMenuItem;
-let nativeFileSystem;
 
-function getFileSystem(askPermission) {
-  if (!nativeFileSystem) {
-    nativeFileSystem = requireNativeModule('fs', askPermission
-        ? {message: t('eme.inherit.permission')}
-        : {show_permission_dialog: false});
-  }
-
-  return nativeFileSystem;
-}
-
-function isEmeFormat() {
-  return typeof Format !== 'undefined' && Format?.id === FORMAT_ID;
+function askForFileSystem() {
+  return getFileSystem(t('eme.inherit.permission'));
 }
 
 function getLink(project = Project) {
@@ -82,23 +79,12 @@ function parentPathOf(project) {
 }
 
 function groupNameOf(parentPath) {
-  return path.basename(parentPath, path.extname(parentPath));
-}
-
-function samePath(first, second) {
-  const normalize = (file) => SystemInfo.platform === 'win32'
-      ? path.resolve(file).toLowerCase() : path.resolve(file);
-
-  return normalize(first) === normalize(second);
-}
-
-function showMessage(key, ...params) {
-  Blockbench.showQuickMessage(t(key, ...params), MESSAGE_DURATION);
+  return fileLabel(parentPath);
 }
 
 function readParentAnimations(parentPath) {
   const model = JSON.parse(
-      getFileSystem(true).readFileSync(parentPath, 'utf-8'));
+      askForFileSystem().readFileSync(parentPath, 'utf-8'));
 
   return Array.isArray(model.animations) ? model.animations : [];
 }
@@ -109,7 +95,8 @@ function projectBones() {
 
 function compareProjectWithParent(userStarted) {
   const parentPath = isEmeFormat() && parentPathOf(Project);
-  const fs = parentPath && getFileSystem(userStarted);
+  const fs = parentPath
+      && (userStarted ? askForFileSystem() : getFileSystem());
   if (!fs) {
     return null;
   }
@@ -333,7 +320,7 @@ function linkParent(parentPath) {
     return;
   }
 
-  const fs = getFileSystem(true);
+  const fs = askForFileSystem();
   if (!fs) {
     return;
   }
@@ -364,8 +351,7 @@ function linkParent(parentPath) {
   .map((entry) => entry.name);
   const link = () => {
     Project[PROJECT_LINK] = {
-      path: path.relative(path.dirname(Project.save_path), parentPath)
-      .split(path.sep).join('/'),
+      path: toRelativePath(parentPath, Project.save_path),
       known: []
     };
     applyEntries(entries, parentPath);
@@ -440,7 +426,7 @@ function openParentDialog() {
 }
 
 function findChildModels(parentPath) {
-  const fs = getFileSystem(false);
+  const fs = getFileSystem();
   if (!fs) {
     return [];
   }
@@ -554,14 +540,14 @@ function registerAnimationInheritance() {
     name: t('eme.inherit.action.parent'),
     description: t('eme.inherit.action.parentDescription'),
     icon: 'account_tree',
-    condition: isEmeFormat,
+    condition: () => isDesktop && isEmeFormat(),
     click: openParentDialog
   });
   syncAction = new Action('eme_animation_sync', {
     name: t('eme.inherit.action.sync'),
     description: t('eme.inherit.action.syncDescription'),
     icon: 'sync',
-    condition: isLinked,
+    condition: () => isDesktop && isLinked(),
     click: openSyncDialog
   });
   MenuBar.addAction(parentAction, 'animation.#file');
@@ -571,7 +557,7 @@ function registerAnimationInheritance() {
     id: 'eme_animation_take_parent',
     name: t('eme.inherit.action.takeFromParent'),
     icon: 'sync',
-    condition: (animation) => isLinked() && !!animation
+    condition: (animation) => isDesktop && isLinked() && !!animation
         && isInherited(animation, groupNameOf(getLink().path)),
     click: takeFromParent
   };
@@ -579,7 +565,7 @@ function registerAnimationInheritance() {
     id: 'eme_animation_sync_group',
     name: t('eme.inherit.action.sync'),
     icon: 'sync',
-    condition: (groupName) => isLinked()
+    condition: (groupName) => isDesktop && isLinked()
         && groupName === groupNameOf(getLink().path),
     click: openSyncDialog
   };
@@ -613,6 +599,7 @@ function unregisterAnimationInheritance() {
 }
 
 module.exports = {
+  parentPathOf,
   registerAnimationInheritance,
   unregisterAnimationInheritance
 };

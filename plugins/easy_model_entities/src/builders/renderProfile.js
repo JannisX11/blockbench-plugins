@@ -96,7 +96,7 @@ function buildShoulder(settings) {
   return diffFlat(settings.shoulder, defaultShoulderSettings());
 }
 
-function buildRenderProfile(settings, textureResolution) {
+function buildRenderProfile(settings, textureResolution, addOns) {
   const renderPreset = renderPresetType(settings);
   const custom = isCustomEntity(settings.modelType, settings.presetType);
   const profile = {
@@ -116,6 +116,9 @@ function buildRenderProfile(settings, textureResolution) {
   }
   assignIfPresent(profile, 'textures',
       textureResolution && textureResolution.textures);
+  if (addOns?.entries.length > 0) {
+    profile.add_ons = addOns.entries;
+  }
 
   assignIfPresent(profile, 'rendering', buildRendering(settings));
   assignIfPresent(profile, 'animation', buildAnimation(settings));

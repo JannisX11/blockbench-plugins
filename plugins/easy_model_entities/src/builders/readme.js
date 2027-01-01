@@ -18,11 +18,14 @@
  */
 
 const {ResourceLocation} = require('../utils/ResourceLocation');
-const {MIN_MOD_VERSION} = require('../model/versionMatrix');
+const {
+  MIN_ADD_ONS_MOD_VERSION,
+  MIN_MOD_VERSION
+} = require('../model/versionMatrix');
 const {MODEL_TYPE_ENTITY} = require('../model/presetTypes');
 const TEMPLATE = require('../resources/readme.md');
 
-function buildReadme(settings, fileNames) {
+function buildReadme(settings, fileNames, hasAddOns) {
   const id = ResourceLocation.buildResourceLocation(settings.namespace,
       settings.profileId);
   const modelType = settings.modelType || MODEL_TYPE_ENTITY;
@@ -33,7 +36,8 @@ function buildReadme(settings, fileNames) {
   .replaceAll('{{serverProfileId}}', serverProfileId)
   .replaceAll('{{mcVersion}}',
       `Minecraft: Java Edition ${settings.targetVersion}`)
-  .replaceAll('{{modVersion}}', MIN_MOD_VERSION)
+  .replaceAll('{{modVersion}}',
+      hasAddOns ? MIN_ADD_ONS_MOD_VERSION : MIN_MOD_VERSION)
   .replaceAll('{{datapackFile}}', fileNames.datapack)
   .replaceAll('{{resourcepackFile}}', fileNames.resourcepack);
 }

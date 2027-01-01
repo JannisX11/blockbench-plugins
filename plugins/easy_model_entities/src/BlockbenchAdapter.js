@@ -18,14 +18,22 @@
  */
 
 const {Validator} = require('./model/Validator');
+const {
+  cubeTexture,
+  describeElements,
+  FACE_NAMES,
+  hasMixedTextures,
+  namesOf
+} = require('./model/modelGeometry');
 const {normalizeName} = require('./model/presetTypes');
+const {readJson} = require('./utils/desktopFiles');
 const {parseExternalLocation} = require('./utils/TextureResolver');
 const {LocalizedError, t} = require('./i18n/translations');
 
 class BlockbenchAdapter {
   static PROJECT_PROPERTY = 'eme_export';
 
-  static #base64ToBytes(base64) {
+  static base64ToBytes(base64) {
     const clean = String(base64).replace(/^data:[^,]*,/, '');
     const binary =
         typeof atob === 'function' ? atob(clean) : Buffer.from(clean,
@@ -50,7 +58,7 @@ class BlockbenchAdapter {
     return Texture.getDefault?.() || Texture.all?.[0] || null;
   }
 
-  static #describeTexture(texture, position) {
+  static describeTexture(texture, position) {
     return {
       index: position,
       name: texture.name || '',
@@ -62,13 +70,13 @@ class BlockbenchAdapter {
 
   static collectTextureLocations() {
     return BlockbenchAdapter.#allOf('Texture').map((texture, position) =>
-        BlockbenchAdapter.#describeTexture(texture, position));
+        BlockbenchAdapter.describeTexture(texture, position));
   }
 
   static collectTextures() {
     return BlockbenchAdapter.#allOf('Texture').map((texture, position) => ({
-      ...BlockbenchAdapter.#describeTexture(texture, position),
-      bytes: BlockbenchAdapter.#base64ToBytes(texture.getBase64())
+      ...BlockbenchAdapter.describeTexture(texture, position),
+      bytes: BlockbenchAdapter.base64ToBytes(texture.getBase64())
     }));
   }
 
@@ -90,12 +98,14 @@ class BlockbenchAdapter {
   static #summarizeAnimation(animation) {
     const channels = new Set();
     let hasExpression = false;
+    let hasBezier = false;
 
     Object.values(animation.animators || {}).forEach((animator) => {
       (animator.keyframes || []).forEach((keyframe) => {
         if (keyframe.channel) {
           channels.add(keyframe.channel);
         }
+        hasBezier ||= keyframe.interpolation === 'bezier';
         (keyframe.data_points || []).forEach((point) => {
           ['x', 'y', 'z'].forEach((axis) => {
             const value = point?.[axis];
@@ -111,27 +121,14 @@ class BlockbenchAdapter {
     return {
       name: animation.name || '',
       channels: [...channels],
-      hasExpression: hasExpression
+      hasExpression: hasExpression,
+      hasBezier: hasBezier
     };
   }
 
   static #outlinerList(key) {
     return typeof Outliner !== 'undefined' && Outliner[key] ? Outliner[key]
         : [];
-  }
-
-  static #hasUnsupportedFaceRotation(cube) {
-    return Object.values(cube.faces || {}).some(
-        (face) => !!face?.rotation && face.rotation % 90 !== 0);
-  }
-
-  static #hasMixedFaceTextures(cube) {
-    const faceTextures = Object.values(cube.faces || {})
-    .map((face) => face?.texture)
-    .filter((faceTexture) => faceTexture !== null && faceTexture !== undefined
-        && faceTexture !== false);
-
-    return new Set(faceTextures).size > 1;
   }
 
   static #hasCustomUvSize(texture) {
@@ -144,27 +141,19 @@ class BlockbenchAdapter {
 
   static #collectGeometry() {
     const elements = BlockbenchAdapter.#outlinerList('elements');
-    const rootNodes = BlockbenchAdapter.#outlinerList('root');
     const groups = BlockbenchAdapter.#allOf('Group');
     const textures = BlockbenchAdapter.#allOf('Texture');
-    const cubes = elements.filter((element) => element.type === 'cube');
-    const names = (list) => list.map((node) => node.name || '');
 
     return {
       formatId: typeof Format !== 'undefined' && Format ? Format.id : '',
-      unsupportedElements: elements
-      .filter((element) => element.type !== 'cube')
-      .map((element) => `${element.name || ''} (${element.type})`),
-      rootCubes: names(rootNodes.filter((node) => node.type === 'cube')),
-      rotatedFaceCubes: names(cubes.filter(
-          (cube) => BlockbenchAdapter.#hasUnsupportedFaceRotation(cube))),
-      mixedTextureCubes: names(cubes.filter(
-          (cube) => BlockbenchAdapter.#hasMixedFaceTextures(cube))),
-      customUvSizeTextures: names(textures.filter(
+      ...describeElements(elements, BlockbenchAdapter.#outlinerList('root'),
+          textures.length > 0),
+      textureNames: namesOf(textures),
+      customUvSizeTextures: namesOf(textures.filter(
           (texture) => BlockbenchAdapter.#hasCustomUvSize(texture))),
-      hiddenNodes: names([...groups, ...elements].filter(
+      hiddenNodes: namesOf([...groups, ...elements].filter(
           (node) => node.visibility === false)),
-      exportedGroupNames: names(groups.filter(
+      exportedGroupNames: namesOf(groups.filter(
           (group) => BlockbenchAdapter.#isExported(group)))
     };
   }
@@ -188,26 +177,12 @@ class BlockbenchAdapter {
     return String(BlockbenchAdapter.getModelBytes()).length;
   }
 
-  static getModelLoadStats() {
-    const cubes = BlockbenchAdapter.#allOf('Cube');
-    const groups = BlockbenchAdapter.#allOf('Group');
-    const animations = BlockbenchAdapter.#allOf('Animation');
-    const geometry = BlockbenchAdapter.#collectGeometry();
-
-    return {
-      hasModel: cubes.length > 0 || groups.length > 0,
-      hasTexture: !!BlockbenchAdapter.#firstTexture(),
-      animationCount: animations.length,
-      boneNames: geometry.exportedGroupNames,
-      geometry: geometry
-    };
-  }
-
   static getModelStats() {
     const cubes = BlockbenchAdapter.#allOf('Cube');
     const groups = BlockbenchAdapter.#allOf('Group');
     const animations = BlockbenchAdapter.#allOf('Animation');
     const texture = BlockbenchAdapter.#firstTexture();
+    const geometry = BlockbenchAdapter.#collectGeometry();
 
     let maxDepth = 0;
     groups.forEach((group) => {
@@ -223,15 +198,21 @@ class BlockbenchAdapter {
     });
 
     return {
-      ...BlockbenchAdapter.getModelLoadStats(),
+      hasModel: cubes.length > 0 || groups.length > 0,
+      hasTexture: !!texture,
       cubeCount: cubes.length,
       boneCount: groups.length,
+      boneNames: geometry.exportedGroupNames,
+      geometry: geometry,
+      animationCount: animations.length,
       animations: animations.map(
           (animation) => BlockbenchAdapter.#summarizeAnimation(animation)),
       hierarchyDepth: maxDepth,
       externalTextures: BlockbenchAdapter.#externalTextureLocations(),
       textureWidth: texture ? texture.width : undefined,
-      textureHeight: texture ? texture.height : undefined
+      textureHeight: texture ? texture.height : undefined,
+      uvWidth: globalThis.Project?.texture_width,
+      uvHeight: globalThis.Project?.texture_height
     };
   }
 
@@ -244,6 +225,21 @@ class BlockbenchAdapter {
     rootNodes
     .filter((node) => node !== root)
     .forEach((node) => node.addTo(root));
+    Canvas.updateAll();
+    Undo.finishEdit(undoLabel);
+  }
+
+  static keepOneTexturePerCube(undoLabel) {
+    const cubes = BlockbenchAdapter.#allOf('Cube').filter(hasMixedTextures);
+    Undo.initEdit({elements: cubes});
+    cubes.forEach((cube) => {
+      const texture = cubeTexture(cube);
+      FACE_NAMES.map((faceName) => cube.faces[faceName])
+      .filter((face) => face?.texture)
+      .forEach((face) => {
+        face.texture = texture;
+      });
+    });
     Canvas.updateAll();
     Undo.finishEdit(undoLabel);
   }
@@ -362,7 +358,17 @@ class BlockbenchAdapter {
   }
 
   static exportPackBundle(bundle, name) {
-    return BlockbenchAdapter.#bundleBlob(bundle).then((content) => {
+    return BlockbenchAdapter.#saveZip(BlockbenchAdapter.#bundleBlob(bundle),
+        name);
+  }
+
+  static exportZip(files, name) {
+    return BlockbenchAdapter.#saveZip(BlockbenchAdapter.#zipTo(files, 'blob'),
+        name);
+  }
+
+  static #saveZip(zip, name) {
+    return zip.then((content) => {
       return new Promise((resolve) => {
         Blockbench.export(
             {
@@ -387,6 +393,14 @@ class BlockbenchAdapter {
     .filter((fullPath) => fs.existsSync(fullPath));
   }
 
+  static readJsonFile(rootDir, filePath) {
+    const fs = require('fs');
+    const path = require('path');
+    const fullPath = path.join(rootDir, filePath);
+
+    return fs.existsSync(fullPath) ? readJson(fs, fullPath) : null;
+  }
+
   static writeToDirectory(rootDir, files) {
     const fs = require('fs');
     const path = require('path');
@@ -402,6 +416,10 @@ class BlockbenchAdapter {
               file.content) : file.content;
       fs.writeFileSync(fullPath, data);
     });
+  }
+
+  static showMessage(key, ...params) {
+    Blockbench.showQuickMessage(t(key, ...params), 4000);
   }
 
   static confirm(title, message, confirmLabel, onConfirm) {
@@ -426,12 +444,26 @@ class BlockbenchAdapter {
         {title: title, resource_id: 'eme_mod_project'});
   }
 
-  static registerValidatorCheck(id, name, formatIds, collectErrors) {
+  static registerValidatorCheck(id, name, formatIds, collectIssues) {
+    const describe = ({message, fixes = []}) => ({
+      message: message,
+      buttons: fixes.map((fix) => ({
+        name: fix.label,
+        icon: fix.icon,
+        click() {
+          Dialog.open?.hide();
+          fix.apply();
+        }
+      }))
+    });
     const check = new ValidatorCheck(id, {
-      update_triggers: ['update_selection', 'add_texture'],
+      update_triggers: ['update_selection', 'add_texture', 'finished_edit',
+        'undo', 'redo'],
       condition: {formats: formatIds},
       run() {
-        collectErrors().forEach((issue) => this.fail({message: issue.message}));
+        const {errors, warnings} = collectIssues();
+        errors.forEach((issue) => this.fail(describe(issue)));
+        warnings.forEach((issue) => this.warn(describe(issue)));
       }
     });
     check.name = name;

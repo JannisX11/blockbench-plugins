@@ -19,6 +19,7 @@
 
 const DEFAULT_VERSION_ID = '1.21.1';
 const MIN_MOD_VERSION = '2.7.0';
+const MIN_ADD_ONS_MOD_VERSION = '2.8.0';
 
 const VERSIONS = [
   {
@@ -69,6 +70,13 @@ const VERSIONS = [
     data: {packFormat: 129, minFormat: [129, 0], maxFormat: [129, 0]},
     resource: {packFormat: 104, minFormat: [104, 0], maxFormat: [104, 0]},
     enabled: true
+  },
+  {
+    id: '26.4.1',
+    label: 'Minecraft 26.4.1',
+    data: {packFormat: 129, minFormat: [129, 0], maxFormat: [129, 0]},
+    resource: {packFormat: 104, minFormat: [104, 0], maxFormat: [104, 0]},
+    enabled: true
   }
 ];
 
@@ -96,6 +104,7 @@ function getPackFormats(id) {
 }
 
 module.exports = {
+  MIN_ADD_ONS_MOD_VERSION,
   MIN_MOD_VERSION,
   getVersions,
   getDefaultVersionId,

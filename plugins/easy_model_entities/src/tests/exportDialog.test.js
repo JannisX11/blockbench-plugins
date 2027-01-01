@@ -59,6 +59,20 @@ describe('buildFormConfig', () => {
     ]);
   });
 
+  test('shows the issues and passes on the clicked fix', () => {
+    const fixes = [{label: 'Wrap'}, {label: 'Keep one'}];
+    const onFix = jest.fn();
+    const withIssues = buildFormConfig(fixtureSettings(), {
+      issues: {errors: [{message: 'loose cube'}], warnings: []}, fixes, onFix
+    });
+
+    withIssues.fixes.click(1);
+
+    expect(withIssues.issues.text).toContain('loose cube');
+    expect(withIssues.fixes.buttons).toEqual(['Wrap', 'Keep one']);
+    expect(onFix).toHaveBeenCalledWith(fixes[1]);
+  });
+
   test('block entities hide the entity-only sections', () => {
     const keys = visibleKeys(
         {exportType: 'packs', modelType: 'block_entity', customize: true});

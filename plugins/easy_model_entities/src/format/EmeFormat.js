@@ -26,6 +26,15 @@ const EXPORT_FORMAT_IDS = [FORMAT_ID, 'modded_entity'];
 
 let emeFormat = null;
 
+function isExportFormat() {
+  return typeof Format !== 'undefined'
+      && EXPORT_FORMAT_IDS.includes(Format?.id);
+}
+
+function isEmeFormat() {
+  return typeof Format !== 'undefined' && Format?.id === FORMAT_ID;
+}
+
 function toModelIdentifier(name) {
   return name.trim().toLowerCase()
   .replace(/\s+/g, '_')
@@ -123,6 +132,8 @@ function unregisterEmeFormat() {
 module.exports = {
   EXPORT_FORMAT_IDS,
   FORMAT_ID,
+  isEmeFormat,
+  isExportFormat,
   renderSides,
   registerEmeFormat,
   unregisterEmeFormat
