@@ -1883,5 +1883,16 @@
 		"website": "https://github.com/BbIJABNPOBATEJb/Armor-Trim-Editor",
 		"repository": "https://github.com/BbIJABNPOBATEJb/Armor-Trim-Editor",
 		"bug_tracker": "https://github.com/BbIJABNPOBATEJb/Armor-Trim-Editor/issues"
+	},
+	"alf_tools": {
+		"title": "Alf Tools",
+		"icon": "icon.png",
+		"author": "Davi",
+		"description": "Adds a few features to make texture creation and snap to face easier",
+		"tags": ["Mesh", "UV", "Texture"],
+		"version": "1.0.0",
+		"min_version": "4.9.0",
+		"creation_date": "2026-12-21",
+		"variant": "both"
 	}
 }
