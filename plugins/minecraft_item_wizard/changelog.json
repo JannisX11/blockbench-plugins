@@ -80,5 +80,25 @@
 				]
 			}
 		]
+	},
+	"1.3.0": {
+		"title": "1.3.0",
+		"date": "2027-01-01",
+		"author": "JannisX11",
+		"categories": [
+			{
+				"title": "Changes",
+				"list": [
+					"Added Crafting Recipe editor"
+				]
+			},
+			{
+				"title": "Fixes",
+				"list": [
+					"Fixed dialog sidebar desyncing when page switching is blocked by empty required fields",
+					"Fixed form input to select repair item not working correctly"
+				]
+			}
+		]
 	}
 }
