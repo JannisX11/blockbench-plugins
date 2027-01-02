@@ -1247,7 +1247,7 @@
 		"author": "Caio Raphael",
 		"icon": "icon.png",
 		"description": "Place and remove cubes just like in Minecraft creative mode",
-		"version": "1.0.0",
+		"version": "1.0.1",
 		"min_version": "4.8.0",
 		"variant": "both"
 	},
