@@ -16,7 +16,7 @@
   "devDependencies": {
     "blockbench-types": "^5.1.0",
     "compare-versions": "^6.1.1",
-    "image-size": "^2.0.2"
+    "image-size": "^2.1.0"
   },
   "scripts": {
     "validate": "node ./scripts/validate.js"
